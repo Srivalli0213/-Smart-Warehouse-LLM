@@ -1,0 +1,475 @@
+================================================================================
+                                WAREMIND AI
+       AI-Powered Warehouse Decision Intelligence & Order Fulfillment Platform
+               "From Warehouse Data to Operational Decisions"
+================================================================================
+
+DOCUMENT PURPOSE:
+This document contains the complete, phase-by-phase end-to-end blueprint, 
+architecture, feature breakdown, specifications, and execution roadmap 
+for the WareMind AI platform.
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+1. Product Vision & Value Proposition
+2. Comprehensive Phase-Wise Breakdown
+   - PHASE 1: Frontend Foundation & Premium Enterprise Command Center UI
+   - PHASE 2: Backend Architecture, Database Schema & Real-Time APIs
+   - PHASE 3: AI Decision Engines & Algorithmic Optimization Models
+   - PHASE 4: IoT, WMS Integration & Hardware Telemetry
+   - PHASE 5: Autonomous Agentic LLM Copilot & Multi-Agent Operations
+   - PHASE 6: Enterprise Security, Production Hardening & Demo Strategy
+3. Detailed Technical Specifications for Phase 1
+4. UI Component Hierarchy & Design System Guide
+5. Data Models & Mock Datasets Specification
+6. Hackathon Demo Workflow & Presentation Guide
+
+================================================================================
+1. PRODUCT VISION & VALUE PROPOSITION
+================================================================================
+WareMind AI solves the fundamental inefficiencies in modern warehouses:
+- Inventory allocation bottlenecks during high-demand surges
+- SLA breaches due to suboptimal picking order and pathing
+- Delayed exception resolution (missing, damaged, or mismatched stock)
+- Static, manual decision-making when inventory conflicts occur
+
+By combining real-time warehouse data telemetry with AI decision intelligence 
+and an LLM-driven copilot, WareMind AI transforms raw warehouse events into 
+instant, high-impact operational decisions.
+
+
+================================================================================
+2. COMPREHENSIVE PHASE-WISE BREAKDOWN
+================================================================================
+
+--------------------------------------------------------------------------------
+[PHASE 1] FRONTEND FOUNDATION & ENTERPRISE COMMAND CENTER UI
+--------------------------------------------------------------------------------
+Goal: 
+Build an ultra-premium, high-density enterprise SaaS frontend with interactive 
+dashboards, operational views, AI recommendation visualizers, analytics charts, 
+and copilot interface using realistic mock data (Zero backend connection).
+
+Key Deliverables:
+1. Tech Stack Setup:
+   - React 18+ / Vite / TypeScript
+   - Tailwind CSS (Deep navy, dark slate, glowing badges, clean borders)
+   - React Router DOM v6
+   - Lucide React (Icons)
+   - Recharts (Interactive data visualizations)
+
+2. Core Layout & Navigation:
+   - Persistent collapsible Sidebar with active routes and risk counters
+   - Global Navbar with search, warehouse switcher ("Dallas Hub"), live status 
+     pill (🟢 Operations Normal), notification bell with 4 alerts, user profile
+
+3. Complete 10-Page Application Suite:
+   - 🏠 Dashboard (Command Center with 8 KPIs, AI Recommendations, Live Ops, Zone Status)
+   - 📦 Orders (/orders: Enterprise filterable data table with SLA & risk tags)
+   - 🔍 Order Details (/orders/:id: SLA countdown, timeline, item allocation, picker)
+   - 📊 Inventory (/inventory: SKU health, reserved/available stock, reorder points)
+   - 🧠 Smart Allocation (/allocation: Featured SKU-204 conflict, AI decision card)
+   - 👷 Picking & Packing (/picking: Active pickers, A->B->C->D->E route visualizer)
+   - 🚨 Exceptions (/exceptions: Filterable exception cards with resolve workflows)
+   - 📈 Analytics (/analytics: 6 Recharts charts for trends, SLA, zone efficiency)
+   - 🤖 AI Copilot (/copilot: Interactive conversational assistant with prompt pills)
+   - ⚙️ Settings (/settings: Warehouse configs, priority rules, reorder thresholds)
+
+4. Mock Data Layer:
+   - 20+ Products/SKUs with realistic warehouse attributes
+   - 15+ Realistic Orders with priorities (Critical, High, Medium, Low) and SLAs
+   - 5 Warehouse Zones (A, B, C, D, E) with congestion heat levels
+   - 10+ Pickers with route distance metrics
+   - 8+ Exceptions with AI root causes
+
+
+--------------------------------------------------------------------------------
+[PHASE 2] BACKEND ARCHITECTURE, DATABASE SCHEMA & REAL-TIME APIS
+--------------------------------------------------------------------------------
+Goal: 
+Build a robust, scalable backend server and relational database to store warehouse 
+entities, process state changes, and push live events to the frontend.
+
+Key Deliverables:
+1. Tech Stack:
+   - Framework: FastAPI (Python) or Node.js / Express / NestJS (TypeScript)
+   - Database: PostgreSQL (Relational schema for orders, inventory, SKUs, zones)
+   - ORM: SQLAlchemy / Prisma
+   - Caching & Message Broker: Redis (for live order queues & pub/sub events)
+   - WebSockets: Fast real-time event broadcasting for live pickers & orders
+
+2. Relational Database Tables:
+   - `warehouses` (id, name, location, total_capacity, active_zones)
+   - `zones` (id, warehouse_id, code, congestion_level, temp_celsius)
+   - `skus` (id, code, name, category, unit_cost, reorder_point, safe_stock)
+   - `inventory` (id, sku_id, zone_id, bin_location, total, reserved, available, damaged)
+   - `orders` (id, order_number, customer_id, priority, sla_deadline, status, total_value, risk_score)
+   - `order_items` (id, order_id, sku_id, qty_ordered, qty_allocated, status)
+   - `pickers` (id, name, zone_id, current_order_id, status, efficiency_rate)
+   - `exceptions` (id, type, severity, order_id, sku_id, detected_at, status, ai_solution)
+   - `audit_logs` (id, user_id, action, timestamp, metadata)
+
+3. REST API Endpoints:
+   - GET /api/v1/dashboard/kpis
+   - GET /api/v1/orders (pagination, filters, search)
+   - GET /api/v1/orders/{id}
+   - POST /api/v1/orders/allocate
+   - GET /api/v1/inventory
+   - POST /api/v1/inventory/reorder
+   - GET /api/v1/picking/routes
+   - POST /api/v1/exceptions/resolve
+   - WS /ws/warehouse-feed (Live telemetry stream)
+
+
+--------------------------------------------------------------------------------
+[PHASE 3] AI DECISION ENGINES & ALGORITHMIC OPTIMIZATION
+--------------------------------------------------------------------------------
+Goal: 
+Implement deterministic optimization algorithms and machine learning models for 
+inventory allocation, route pathfinding, dynamic replenishment, and bottleneck prediction.
+
+Key Deliverables:
+1. Smart Inventory Allocation Engine:
+   - Multi-criteria decision optimization (Linear Programming / Integer Linear Programming)
+   - Factors: SLA time remaining, customer tier (VIP vs standard), order value, 
+     inventory freshness, holding cost penalty
+   - Conflict resolution logic: Automatically computes optimal Pareto-efficient allocation 
+     when SKU stock < total demanded quantity.
+
+2. Dynamic Picking Route Optimizer:
+   - Traveling Salesperson Problem (TSP) / A* pathfinding over warehouse 2D/3D graph
+   - Considers one-way aisle constraints, heavy-item bottom placement rules, 
+     and picker congestion avoidance
+   - Computes route distance reduction (e.g. 420m -> 285m, saving 32% walking time).
+
+3. Demand Forecasting & Dynamic Reorder Engine:
+   - Time-series forecasting (Prophet / ARIMA / XGBoost) based on historical order velocity, 
+     seasonality, and supplier lead times
+   - Calculates dynamic Safety Stock and Reorder Points (ROP = Lead Time Demand + Z * σLT).
+
+4. Warehouse Bottleneck & Congestion Detector:
+   - Real-time queue theory modeling (M/M/c queues) to identify zone congestion 
+     before pickers experience delays.
+
+
+--------------------------------------------------------------------------------
+[PHASE 4] IOT, WMS INTEGRATION & HARDWARE TELEMETRY
+--------------------------------------------------------------------------------
+Goal: 
+Bridge digital decision intelligence with physical warehouse hardware, scanning 
+devices, automated conveyor systems, and enterprise WMS/ERP platforms.
+
+Key Deliverables:
+1. Barcode & RFID Scanner Integration:
+   - Handheld terminal API (Zebra, Honeywell, Android Barcode SDKs)
+   - Instant verification of picked SKU vs bin barcode to eliminate picking errors.
+
+2. IoT Environmental & AGV Sensor Ingestion:
+   - MQTT / Webhook ingestion for automated guided vehicles (AGVs) and conveyor belt sensors
+   - Zone temperature and humidity monitoring for perishable/sensitive goods.
+
+3. Enterprise WMS/ERP Connectors:
+   - Two-way webhooks & ETL pipelines with SAP S/4HANA, Oracle NetSuite, Manhattan Associates, 
+     Shopify Plus, and Amazon FBA/FBM.
+
+
+--------------------------------------------------------------------------------
+[PHASE 5] AUTONOMOUS AGENTIC LLM COPILOT & MULTI-AGENT OPERATIONS
+--------------------------------------------------------------------------------
+Goal: 
+Embed an intelligent, autonomous LLM agent that operators can chat with, run 
+"what-if" simulations, query warehouse state in natural language, and trigger 
+autonomous multi-step operational workflows.
+
+Key Deliverables:
+1. Agentic Architecture:
+   - Framework: LangChain / LlamaIndex / LangGraph
+   - LLM: Google Gemini 2.0 / 3.0 or Claude 3.5 Sonnet
+   - Tool Calling: Direct integration with Backend APIs (query_inventory, allocate_order, 
+     reassign_picker, trigger_reorder, get_zone_heat).
+
+2. Warehouse Knowledge Base & RAG:
+   - Retrieval Augmented Generation over standard operating procedures (SOPs), 
+     hazmat protocols, supplier agreements, and warranty guidelines.
+
+3. "What-If" Scenario Simulation:
+   - E.g., "What happens if SKU-204 stock drops to 3?" -> Agent runs simulation and 
+     outputs projected SLA breach probability and mitigation cost.
+
+4. Multimodal Vision Inspection:
+   - Mobile camera snapshot of damaged packaging -> Vision LLM categorizes damage severity 
+     and automatically logs an Exception with recommended return/scrap action.
+
+
+--------------------------------------------------------------------------------
+[PHASE 6] ENTERPRISE SECURITY, PRODUCTION HARDENING & DEMO STRATEGY
+--------------------------------------------------------------------------------
+Goal: 
+Ensure enterprise-grade reliability, authentication, role-based access control, 
+and prepare a winning pitch demo script for hackathon judging.
+
+Key Deliverables:
+1. Security & Compliance:
+   - OAuth2 / JWT Authentication with Role-Based Access Control (Admin, Warehouse Manager, 
+     Zone Supervisor, Picker/Packer)
+   - Complete immutable audit trails for compliance (FDA / ISO 9001 / OSHA).
+
+2. Production Deployment:
+   - Docker containerization & Docker Compose for one-click local/cloud running
+   - CI/CD via GitHub Actions to Vercel/Netlify (Frontend) and AWS/GCP (Backend).
+
+3. Winning Hackathon Pitch Flow:
+   - 0:00 - 0:45: The Problem (Warehouse chaos, stockouts, SLA penalty losses)
+   - 0:45 - 2:00: Live Demo of WareMind AI (Conflict allocation -> Route optimization -> Exception auto-solve)
+   - 2:00 - 2:30: AI Copilot natural language scenario query
+   - 2:30 - 3:00: Business ROI metrics & Future roadmap.
+
+
+================================================================================
+3. DETAILED TECHNICAL SPECIFICATIONS FOR PHASE 1
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1 PROJECT DIRECTORY STRUCTURE
+--------------------------------------------------------------------------------
+src/
+├── components/
+│   ├── layout/
+│   │   ├── Sidebar.tsx             # Persistent brand navigation & risk counters
+│   │   ├── Navbar.tsx              # Top bar, global search, warehouse switcher, notifications
+│   │   └── PageHeader.tsx          # Consistent page titles, breadcrumbs, action buttons
+│   ├── ui/
+│   │   ├── Button.tsx              # Primary, secondary, danger, ghost, ai-accent variants
+│   │   ├── Card.tsx                # Enterprise dark/slate container with header/content/footer
+│   │   ├── Badge.tsx               # Base pill badge
+│   │   ├── StatusBadge.tsx         # Order & Exception status colored badges
+│   │   ├── PriorityBadge.tsx       # Critical (pulse), High, Medium, Low badges
+│   │   ├── KPICard.tsx             # Metric card with sparkline & +/- percentage tags
+│   │   ├── ProgressBar.tsx         # Animated progress bar with threshold colors
+│   │   ├── Modal.tsx               # Backdrop blur dialog with action triggers
+│   │   ├── Input.tsx               # Search and form input fields
+│   │   ├── Select.tsx              # Filter dropdown selector
+│   │   ├── Tabs.tsx                # Category and view switcher tabs
+│   │   ├── Dropdown.tsx            # Context menu and profile dropdown
+│   │   ├── Toast.tsx               # Action feedback notification toast
+│   │   ├── EmptyState.tsx          # Zero-results placeholder
+│   │   ├── LoadingSkeleton.tsx     # Polished skeleton loaders
+│   │   └── ConfirmationDialog.tsx  # Modal confirmation for critical actions
+│   ├── dashboard/
+│   │   ├── AIRecommendations.tsx   # Prominent cards with action modals (SKU-204, SKU-102, Zone C)
+│   │   ├── LiveOperations.tsx      # Real-time progress bars for active orders
+│   │   ├── ZoneStatusGrid.tsx      # Visual heat cards for Zones A through E
+│   │   └── OperationalOverview.tsx # 8 Primary KPI summary grid
+│   ├── orders/
+│   │   ├── OrdersTable.tsx         # Data table with multi-column sorting and filtering
+│   │   ├── OrderFilters.tsx        # Search, priority, status, SLA filter bar
+│   │   └── OrderTimeline.tsx       # 7-step visual fulfillment progression
+│   ├── inventory/
+│   │   ├── InventoryTable.tsx      # SKU list with stock availability and reorder indicators
+│   │   ├── InventoryFilters.tsx    # Category, zone, velocity filter bar
+│   │   └── StockAdjustModal.tsx    # Interactive reorder/adjustment modal
+│   ├── allocation/
+│   │   ├── ConflictCard.tsx        # SKU-204 detailed conflict breakdown
+│   │   ├── DecisionBox.tsx         # AI recommendation highlight with logic justification
+│   │   └── AllocationSimulator.tsx # Interactive override slider & recalculate trigger
+│   ├── picking/
+│   │   ├── PickerCard.tsx          # Active worker card with speed and current order
+│   │   ├── RouteVisualizer.tsx     # A->B->C->D->E dynamic route map (420m vs 285m)
+│   │   └── PackingQueue.tsx        # Packing station queue summary
+│   ├── exceptions/
+│   │   ├── ExceptionCard.tsx       # Severity, SKU, Order, AI resolution card
+│   │   └── ResolveModal.tsx        # Step-by-step resolution workflow dialog
+│   ├── analytics/
+│   │   ├── OrdersTrendChart.tsx    # Recharts Line chart (Orders vs SLA compliance)
+│   │   ├── FulfillmentChart.tsx    # Recharts Area chart (Throughput rate)
+│   │   ├── PriorityDonutChart.tsx  # Recharts Donut chart (Order breakdown)
+│   │   ├── InventoryBarChart.tsx   # Recharts Stacked bar chart (Stock health)
+│   │   └── ZoneEfficiencyChart.tsx # Recharts Bar chart (Zone pick duration)
+│   └── copilot/
+│       ├── ChatWindow.tsx          # Conversational message history with rich formatting
+│       ├── PromptPills.tsx         # 6 Quick suggested question chips
+│       └── WarehouseSidecar.tsx    # Real-time state summary companion sidebar
+│
+├── pages/
+│   ├── Dashboard.tsx               # / (Command center)
+│   ├── Orders.tsx                  # /orders (Order list)
+│   ├── OrderDetails.tsx            # /orders/:id (Detailed fulfillment & allocation)
+│   ├── Inventory.tsx               # /inventory (SKU intelligence)
+│   ├── Allocation.tsx              # /allocation (AI conflict resolution)
+│   ├── Picking.tsx                 # /picking (Pickers & route optimizer)
+│   ├── Exceptions.tsx              # /exceptions (Exception center)
+│   ├── Analytics.tsx               # /analytics (Operational analytics)
+│   ├── Copilot.tsx                 # /copilot (Interactive AI assistant)
+│   └── Settings.tsx                # /settings (System configs)
+│
+├── layouts/
+│   └── MainLayout.tsx              # Sidebar + Navbar + Content Outlet + Toast provider
+├── types/
+│   └── index.ts                    # TypeScript interfaces for all entities
+├── data/
+│   └── mockData.ts                 # Full realistic mock datasets
+├── App.tsx                         # Router configuration
+├── main.tsx                        # React DOM root entry
+└── index.css                       # Tailwind directives, fonts, and dark command center themes
+
+--------------------------------------------------------------------------------
+3.2 COLOR PALETTE & DESIGN SYSTEM
+--------------------------------------------------------------------------------
+Backgrounds:
+- Base Body: `#0A0E17` (Deep command center dark)
+- Surface Card: `#111827` (Rich slate navy)
+- Card Border: `#1F2937` (Subtle boundary line)
+- Elevated Surface: `#1E293B` (Dropdowns, modals, popovers)
+
+Accents:
+- Primary AI Blue: `#3B82F6` (Electric cobalt)
+- Secondary Cyan: `#06B6D4` (Telemetry cyan)
+- AI Intelligence Violet: `#8B5CF6` (AI decision highlights)
+
+Status & Severity Tiers:
+- Critical / Danger: `#EF4444` (Glowing red pulse)
+- High / Warning: `#F59E0B` (Vibrant amber)
+- Medium / Caution: `#EAB308` (Warm yellow)
+- Low / Success: `#10B981` (Operational emerald green)
+- Info / Normal: `#3B82F6` (Bright blue)
+
+Typography:
+- Primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif
+- Headings: 'Outfit', 'Inter', sans-serif
+- Monospace / SKU / Codes: 'JetBrains Mono', 'Fira Code', monospace
+
+
+================================================================================
+4. COMPLETE MOCK DATA SPECIFICATION (PHASE 1)
+================================================================================
+
+--------------------------------------------------------------------------------
+4.1 SAMPLE SKUs (20+ ITEMS)
+--------------------------------------------------------------------------------
+1. SKU-204 | Industrial Barcode Scanner X-200 | Electronics | Zone C | Total: 7 | Reserved: 7 | Avail: 0 | Critical Conflict
+2. SKU-102 | Heavy-Duty Packing Tape 75mm    | Packaging   | Zone A | Total: 45 | Reserved: 20 | Avail: 25 | Reorder Risk
+3. SKU-305 | Wireless RFID Handheld Terminal | Electronics | Zone B | Total: 18 | Reserved: 12 | Avail: 6 | Missing Flag
+4. SKU-412 | Thermal Shipping Label Roll 4x6 | Consumables | Zone A | Total: 320 | Reserved: 80 | Avail: 240 | Healthy
+5. SKU-509 | High-Torque Electric Pallet Jack| Machinery   | Zone E | Total: 4 | Reserved: 2 | Avail: 2 | Healthy
+6. SKU-118 | Precision Digital Scale 50kg    | Equipment   | Zone D | Total: 14 | Reserved: 8 | Avail: 6 | Healthy
+7. SKU-221 | Anti-Static ESD Bubble Wrap     | Packaging   | Zone A | Total: 85 | Reserved: 40 | Avail: 45 | Low Stock
+8. SKU-330 | Automatic Box Taping Machine    | Machinery   | Zone E | Total: 3 | Reserved: 1 | Avail: 2 | Healthy
+9. SKU-401 | Reinforced Steel Safety Helmet  | Safety Gear | Zone B | Total: 64 | Reserved: 10 | Avail: 54 | Healthy
+10. SKU-512| High-Vis Reflective Safety Vest | Safety Gear | Zone B | Total: 110 | Reserved: 25 | Avail: 85 | Healthy
+11. SKU-604| Industrial Stretch Film 500mm   | Packaging   | Zone A | Total: 140 | Reserved: 50 | Avail: 90 | Healthy
+12. SKU-708| Ergonomic Rubber Standing Mat   | Facilities  | Zone D | Total: 28 | Reserved: 14 | Avail: 14 | Healthy
+13. SKU-815| Heavy Duty Storage Tote 60L     | Storage     | Zone C | Total: 250 | Reserved: 110 | Avail: 140 | Healthy
+14. SKU-922| Multi-Tier Order Picking Cart   | Equipment   | Zone C | Total: 12 | Reserved: 8 | Avail: 4 | Healthy
+15. SKU-107| Poly Mailers 10x13 Self-Seal    | Packaging   | Zone A | Total: 1200| Reserved: 400 | Avail: 800 | Healthy
+16. SKU-219| Nitrile Heavy Grip Gloves (L)   | Safety Gear | Zone B | Total: 340 | Reserved: 90 | Avail: 250 | Healthy
+17. SKU-325| Direct Thermal Desktop Printer  | Electronics | Zone B | Total: 8 | Reserved: 6 | Avail: 2 | Critical Stock
+18. SKU-438| Corrugated Shipping Box (Large) | Packaging   | Zone A | Total: 480 | Reserved: 200 | Avail: 280 | Healthy
+19. SKU-541| Pallet Strapping Banding Kit    | Packaging   | Zone E | Total: 22 | Reserved: 15 | Avail: 7 | Low Stock
+20. SKU-650| Steel Toe Work Boots (Size 10)  | Safety Gear | Zone B | Total: 16 | Reserved: 10 | Avail: 6 | Healthy
+
+--------------------------------------------------------------------------------
+4.2 SAMPLE ORDERS (15+ ITEMS)
+--------------------------------------------------------------------------------
+- Order #1042 | Apex Logistics Corp    | 4 Items | Value: $4,850 | SLA: 14m remaining | Priority: Critical | Status: Picking (70%) | Risk: High
+- Order #1043 | OmniRetail Direct      | 2 Items | Value: $1,220 | SLA: 42m remaining | Priority: High     | Status: Packing (90%) | Risk: Medium
+- Order #1044 | Global Freight Partners| 8 Items | Value: $8,900 | SLA: 1h 15m        | Priority: Medium   | Status: QC Check      | Risk: Low
+- Order #1045 | Nexus Supply Chains    | 3 Items | Value: $3,400 | SLA: 2h 10m        | Priority: High     | Status: Ready Dispatch| Risk: Low
+- Order #1046 | Velocity Distribution  | 1 Item  | Value: $950   | SLA: 35m remaining | Priority: Critical | Status: Inventory Alloc| Risk: High
+- Order #1047 | Horizon Healthcare     | 6 Items | Value: $5,200 | SLA: 2h 45m        | Priority: High     | Status: Picking (35%) | Risk: Low
+- Order #1048 | Pioneer Industrial Ltd | 12 Items| Value: $14,100| SLA: 3h 10m        | Priority: Medium   | Status: Pending Alloc | Risk: Low
+- Order #1049 | Titan Construction Eq  | 2 Items | Value: $2,800 | SLA: 45m remaining | Priority: High     | Status: Picking (50%) | Risk: Medium
+- Order #1050 | Metro Distribution Hub | 5 Items | Value: $4,100 | SLA: 4h 00m        | Priority: Low      | Status: Pending Alloc | Risk: Low
+- Order #1051 | Summit Tech Systems    | 3 Items | Value: $6,700 | SLA: 22m remaining | Priority: Critical | Status: Picking (80%) | Risk: Critical (Missing Item)
+- Order #1052 | Atlas Global Commerce  | 7 Items | Value: $7,300 | SLA: 1h 50m        | Priority: Medium   | Status: Packing (20%) | Risk: Low
+- Order #1053 | Beacon Medical Supplies| 4 Items | Value: $9,400 | SLA: 18m remaining | Priority: Critical | Status: Picking (60%) | Risk: High
+- Order #1054 | SwiftCourier Express   | 2 Items | Value: $1,650 | SLA: 5h 30m        | Priority: Low      | Status: Created       | Risk: Low
+- Order #1055 | Sterling Warehousing   | 9 Items | Value: $11,200| SLA: 3h 20m        | Priority: High     | Status: Dispatched    | Risk: Low
+- Order #1056 | Vanguard Aerospace     | 1 Item  | Value: $18,500| SLA: 55m remaining | Priority: Critical | Status: QC Check      | Risk: Medium
+
+--------------------------------------------------------------------------------
+4.3 WAREHOUSE ZONES & CONGESTION
+--------------------------------------------------------------------------------
+- Zone A (Packaging & Small Items): 4 Pickers | 12 Orders Waiting | Congestion: 🟢 Normal (22%)
+- Zone B (Electronics & Safety):    5 Pickers | 18 Orders Waiting | Congestion: 🟢 Normal (38%)
+- Zone C (High-Density Storage):    8 Pickers | 34 Orders Waiting | Congestion: 🔴 Congested (88%) -> Alert Triggered
+- Zone D (Heavy Equipment & Scales):3 Pickers | 9 Orders Waiting  | Congestion: 🟡 Moderate (54%)
+- Zone E (Machinery & Pallet Bulk): 2 Pickers | 4 Orders Waiting  | Congestion: 🟢 Normal (15%)
+
+--------------------------------------------------------------------------------
+4.4 PICKER FLEET & EFFICIENCY
+--------------------------------------------------------------------------------
+1. Arjun Kumar   | Zone C | Active | 4 Orders | Progress: 68% | Avg Speed: 7.2 min/order | Efficiency: 94%
+2. Elena Rostova | Zone A | Active | 6 Orders | Progress: 82% | Avg Speed: 5.8 min/order | Efficiency: 98%
+3. Marcus Vance  | Zone B | Active | 3 Orders | Progress: 45% | Avg Speed: 8.1 min/order | Efficiency: 91%
+4. Priya Patel   | Zone D | Active | 2 Orders | Progress: 90% | Avg Speed: 6.9 min/order | Efficiency: 96%
+5. David Chen    | Zone C | Active | 5 Orders | Progress: 30% | Avg Speed: 9.4 min/order | Efficiency: 84%
+6. Sarah Jenkins | Zone A | Active | 4 Orders | Progress: 75% | Avg Speed: 6.1 min/order | Efficiency: 95%
+7. Tariq Mansoor | Zone B | Active | 3 Orders | Progress: 55% | Avg Speed: 7.8 min/order | Efficiency: 92%
+8. Sofia Morales | Zone E | Active | 1 Order  | Progress: 95% | Avg Speed: 11.2 min/order| Efficiency: 89%
+9. Liam O'Connor | Zone C | Break  | 0 Orders | Progress: 0%  | Avg Speed: 8.0 min/order | Efficiency: 90%
+10. Chloe Dubois | Zone D | Active | 3 Orders | Progress: 40% | Avg Speed: 7.4 min/order | Efficiency: 93%
+
+--------------------------------------------------------------------------------
+4.5 ACTIVE EXCEPTIONS (8 ITEMS)
+--------------------------------------------------------------------------------
+1. Missing Item   | SKU-305 | Order #1051 | Severity: Critical | Detected: 8m ago  | Status: Open | Rec: Check Zone B Bin 14
+2. Damaged Item   | SKU-221 | Order #1044 | Severity: High     | Detected: 22m ago | Status: Open | Rec: Scrap & pull from Zone A Bin 08
+3. Stock Mismatch | SKU-204 | Order #1042 | Severity: Critical | Detected: 14m ago | Status: Open | Rec: Apply AI Priority Allocation
+4. Picking Delay  | Zone C  | Order #1049 | Severity: Medium   | Detected: 35m ago | Status: Open | Rec: Reassign Picker Elena from Zone A
+5. QC Failure     | SKU-118 | Order #1046 | Severity: High     | Detected: 41m ago | Status: Open | Rec: Return to calibration bay
+6. Dispatch Delay | Bay 04  | Order #1040 | Severity: Medium   | Detected: 1h ago  | Status: Open | Rec: Switch carrier to FedEx Priority
+7. Packaging Tear | SKU-107 | Order #1052 | Severity: Low      | Detected: 1h 15m  | Status: Resolved | Repacked with SKU-412 label
+8. Overweight Bin | Bin D-12| N/A         | Severity: Low      | Detected: 2h ago  | Status: Resolved | Split pallet into 2 units
+
+
+================================================================================
+5. AI COPILOT KNOWLEDGE BASE & CANNED RESPONSES (PHASE 1)
+================================================================================
+
+Suggested Prompts & Rich Interactive Responses:
+
+1. Prompt: "Which orders are at risk today?"
+   Response: 
+   "Currently, 3 orders have a high probability of SLA breach:
+   - Order #1042 (Apex Logistics): 14m remaining. Critical priority. Blocked by SKU-204 inventory allocation conflict.
+   - Order #1051 (Summit Tech): 22m remaining. Critical priority. Missing SKU-305 item flag in Zone B.
+   - Order #1046 (Velocity Dist): 35m remaining. Quality check delay on SKU-118 scale calibration.
+   Recommended Immediate Action: Apply the AI Allocation Decision for SKU-204 and dispatch picker Elena to assist Zone B."
+
+2. Prompt: "Why is fulfillment slow?"
+   Response:
+   "Root Cause Analysis indicates a 27% picking throughput bottleneck concentrated in Zone C (High-Density Storage).
+   Key factors:
+   - Zone C picker density is 88% above optimal capacity (8 pickers active in narrow aisles).
+   - SKU-815 and SKU-922 traffic overlap at Aisle 04.
+   Recommendation: Reroute 2 pickers to Zone A small-item batches and activate the Optimized Pathing algorithm."
+
+3. Prompt: "What should I reorder?"
+   Response:
+   "Based on 7-day velocity and supplier lead times:
+   - SKU-102 (Heavy-Duty Tape): Projected stockout in 3.2 days. Recommended reorder: 250 units from Vendor PackagingPros.
+   - SKU-325 (Thermal Printers): 2 units remaining against safe stock threshold of 5 units. Reorder: 10 units.
+   - SKU-541 (Pallet Banding): Reorder point breached. Reorder: 50 kits."
+
+4. Prompt: "What happens if SKU-204 stock becomes 3?"
+   Response:
+   "SIMULATION OUTPUT:
+   If SKU-204 stock drops to 3 units:
+   - Order #1042 (Demand: 10 units) cannot be fulfilled even partially to meet the minimum viable shipment threshold (70%).
+   - SLA breach probability rises to 99.4%, resulting in a estimated contract SLA penalty of $1,250.
+   Mitigation: Split Order #1042 into dual shipments or pull 7 units from Reserve Warehouse Hub B via expedited cross-docking."
+
+
+================================================================================
+6. SUMMARY & NEXT STEPS
+================================================================================
+This document outlines the complete vision, architecture, and step-by-step 
+phases for WareMind AI.
+
+- Phase 1 delivers the complete frontend UI, command center, charts, and simulated workflows.
+- Future phases will add the FastAPI backend, PostgreSQL database, LP/TSP optimization engines, IoT scanner feeds, and LangChain LLM copilot agents.
+
+================================================================================
+                            END OF DOCUMENT
+================================================================================

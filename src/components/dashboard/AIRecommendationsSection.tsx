@@ -1,214 +1,176 @@
 import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
-import { Modal } from '../ui/Modal';
 import { useToast } from '../ui/Toast';
 import { mockAIRecommendations } from '../../data/mockData';
-import { AIRecommendation } from '../../types';
-import { Sparkles, AlertOctagon, AlertTriangle, ArrowRight, CheckCircle2, Cpu, HelpCircle } from 'lucide-react';
+import { useWarehouse } from '../../context/WarehouseContext';
+import {
+  Sparkles,
+  Zap,
+  AlertOctagon,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  BellRing,
+  ExternalLink,
+  ShieldCheck
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const AIRecommendationsSection: React.FC = () => {
   const toast = useToast();
   const navigate = useNavigate();
-  const [selectedRec, setSelectedRec] = useState<AIRecommendation | null>(null);
+  const { openAIRecModal } = useWarehouse();
+  const [isExpanded, setIsExpanded] = useState(false);
   const [appliedRecs, setAppliedRecs] = useState<string[]>([]);
-  const [isApplying, setIsApplying] = useState(false);
+  const [isApplyingAll, setIsApplyingAll] = useState(false);
 
-  const handleApplyDecision = (rec: AIRecommendation) => {
-    setIsApplying(true);
+  const pendingCount = mockAIRecommendations.length - appliedRecs.length;
+
+  const handleQuickApplyAll = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsApplyingAll(true);
     setTimeout(() => {
-      setAppliedRecs((prev) => [...prev, rec.id]);
-      setIsApplying(false);
-      setSelectedRec(null);
+      setAppliedRecs(mockAIRecommendations.map((r) => r.id));
+      setIsApplyingAll(false);
       toast.success(
-        `AI Decision Applied: ${rec.title}`,
-        `Successfully executed optimal operational workflow for ${rec.targetId}.`
+        'All AI Recommendations Applied',
+        'Auto-executed optimal stock allocation, reorder creation, and picker path adjustments.'
       );
-    }, 600);
-  };
-
-  const getBorderColor = (severity: string) => {
-    if (severity === 'Critical') return 'border-rose-500/50 bg-gradient-to-b from-rose-950/20 to-warehouse-card shadow-glow-rose';
-    if (severity === 'High') return 'border-amber-500/50 bg-gradient-to-b from-amber-950/20 to-warehouse-card shadow-glow-amber';
-    return 'border-blue-500/50 bg-gradient-to-b from-blue-950/20 to-warehouse-card shadow-glow-sm';
-  };
-
-  const getIcon = (severity: string) => {
-    if (severity === 'Critical') return <AlertOctagon className="w-5 h-5 text-rose-400" />;
-    if (severity === 'High') return <AlertTriangle className="w-5 h-5 text-amber-400" />;
-    return <Cpu className="w-5 h-5 text-blue-400" />;
+    }, 750);
   };
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-cyan-950 text-cyan-400 border border-cyan-800/80 shadow-glow-sm">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-white font-display flex items-center gap-2">
-              AI Recommended Actions
-              <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-cyan-900/60 text-cyan-300 border border-cyan-700/50">
-                {mockAIRecommendations.length - appliedRecs.length} Active
-              </span>
-            </h2>
-            <p className="text-xs text-slate-400">
-              Autonomous decision engine optimizing inventory, bottlenecks, and SLAs.
-            </p>
-          </div>
-        </div>
+      {/* Interactive AI Notification Button Bar */}
+      <div
+        onClick={openAIRecModal}
+        className="cursor-pointer group relative overflow-hidden rounded-2xl border border-cyan-500/40 bg-gradient-to-r from-blue-950/60 via-slate-900/90 to-indigo-950/60 p-4 sm:p-5 shadow-glow-sm hover:border-cyan-400/80 transition-all duration-300"
+      >
+        {/* Glow ambient accent line */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500" />
 
-        <button
-          onClick={() => navigate('/allocation')}
-          className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1 hover:underline"
-        >
-          <span>All Allocation Decisions</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Grid of AI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {mockAIRecommendations.map((rec) => {
-          const isApplied = appliedRecs.includes(rec.id);
-
-          return (
-            <Card
-              key={rec.id}
-              className={`relative overflow-hidden transition-all duration-200 border ${getBorderColor(
-                rec.severity
-              )} ${isApplied ? 'opacity-70 border-emerald-500/40 bg-emerald-950/10' : ''}`}
-            >
-              <div className="flex items-start justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-lg bg-slate-900/80 border border-slate-700/80">
-                    {isApplied ? <CheckCircle2 className="w-5 h-5 text-emerald-400" /> : getIcon(rec.severity)}
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white font-display flex items-center gap-1.5">
-                      {rec.title}
-                    </h3>
-                    <span className="text-[11px] font-mono text-cyan-400 font-semibold">{rec.targetId}</span>
-                  </div>
-                </div>
-                <span
-                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                    rec.severity === 'Critical'
-                      ? 'bg-rose-950 text-rose-300 border border-rose-800'
-                      : rec.severity === 'High'
-                      ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                      : 'bg-blue-950 text-blue-300 border border-blue-800'
-                  }`}
-                >
-                  {rec.severity}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {/* Left: Notification Symbol & AI Message */}
+          <div className="flex items-center gap-3.5">
+            <div className="relative p-2.5 rounded-xl bg-cyan-950 text-cyan-400 border border-cyan-800 shadow-glow-sm flex-shrink-0 group-hover:scale-105 transition-transform">
+              <Sparkles className="w-6 h-6 animate-pulse" />
+              {pendingCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-rose-500 text-[8px] font-bold text-white items-center justify-center">
+                    {pendingCount}
+                  </span>
                 </span>
-              </div>
-
-              <p className="text-xs text-slate-300 mb-2 font-medium leading-relaxed">
-                "{rec.description}"
-              </p>
-
-              <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 mb-4">
-                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-0.5">
-                  Recommendation:
-                </p>
-                <p className="text-xs text-cyan-200 font-semibold leading-snug">{rec.recommendation}</p>
-                <p className="text-[11px] text-slate-400 mt-1 italic leading-tight">
-                  <span className="text-slate-300 font-medium">Impact:</span> {rec.impact}
-                </p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2 pt-1 border-t border-slate-800/80">
-                {isApplied ? (
-                  <div className="w-full text-center py-1.5 text-xs text-emerald-400 font-semibold flex items-center justify-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Decision Applied</span>
-                  </div>
-                ) : (
-                  <>
-                    <Button
-                      size="sm"
-                      variant={rec.severity === 'Critical' ? 'primary' : 'secondary'}
-                      className="flex-1 text-xs"
-                      onClick={() => handleApplyDecision(rec)}
-                    >
-                      {rec.primaryActionLabel}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="text-xs"
-                      onClick={() => setSelectedRec(rec)}
-                    >
-                      {rec.secondaryActionLabel}
-                    </Button>
-                  </>
-                )}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Decision Explanation Modal */}
-      {selectedRec && (
-        <Modal
-          isOpen={!!selectedRec}
-          onClose={() => setSelectedRec(null)}
-          title={
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-cyan-400" />
-              <span>AI Decision Model Breakdown: {selectedRec.title}</span>
-            </div>
-          }
-          subtitle={`Target: ${selectedRec.targetId} • Decision Engine v2.4`}
-          footer={
-            <>
-              <Button variant="secondary" size="sm" onClick={() => setSelectedRec(null)}>
-                Close
-              </Button>
-              <Button
-                variant="ai"
-                size="sm"
-                onClick={() => handleApplyDecision(selectedRec)}
-                loading={isApplying}
-              >
-                Apply Recommendation
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-700">
-              <p className="text-xs text-slate-400 uppercase font-semibold tracking-wider">Problem Statement</p>
-              <p className="text-sm text-slate-100 font-medium mt-1">{selectedRec.description}</p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-blue-950/40 border border-blue-800/60">
-              <p className="text-xs text-blue-300 uppercase font-semibold tracking-wider">AI Proposed Resolution</p>
-              <p className="text-sm text-cyan-200 font-semibold mt-1">{selectedRec.recommendation}</p>
+              )}
             </div>
 
             <div>
-              <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                Underlying Mathematical Justification:
-              </h4>
-              <ul className="space-y-2">
-                {selectedRec.explanationDetails.map((detail, idx) => (
-                  <li key={idx} className="text-xs text-slate-300 flex items-start gap-2 bg-slate-900/50 p-2 rounded-lg border border-slate-800">
-                    <span className="h-4 w-4 rounded-full bg-blue-900 text-blue-300 text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
-                      {idx + 1}
-                    </span>
-                    <span>{detail}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h3 className="text-base sm:text-lg font-bold text-white font-display flex items-center gap-2">
+                  AI Recommended Actions
+                </h3>
+                <span
+                  className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full ${
+                    pendingCount > 0
+                      ? 'bg-rose-950 text-rose-300 border border-rose-800 animate-pulse'
+                      : 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                  }`}
+                >
+                  {pendingCount > 0 ? `${pendingCount} Urgent Directives` : 'All Applied ✓'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <span>Autonomous decision engine detected</span>
+                <span className="font-semibold text-cyan-300 bg-cyan-950/60 px-1.5 py-0.2 rounded border border-cyan-800/60 text-[11px]">
+                  SKU-204 Stock Clash
+                </span>
+                <span>•</span>
+                <span className="font-semibold text-amber-300 bg-amber-950/60 px-1.5 py-0.2 rounded border border-amber-800/60 text-[11px]">
+                  SKU-102 Reorder Risk
+                </span>
+                <span>•</span>
+                <span className="font-semibold text-blue-300 bg-blue-950/60 px-1.5 py-0.2 rounded border border-blue-800/60 text-[11px]">
+                  Zone C Congestion
+                </span>
+              </p>
             </div>
           </div>
-        </Modal>
+
+          {/* Right: Open Button & Quick Actions */}
+          <div className="flex items-center gap-2.5 flex-wrap self-end md:self-center">
+            {pendingCount > 0 && (
+              <Button
+                variant="ai"
+                size="sm"
+                icon={<Zap className="w-4 h-4" />}
+                loading={isApplyingAll}
+                onClick={handleQuickApplyAll}
+                className="font-bold shadow-glow-sm"
+              >
+                ⚡ Auto-Apply All
+              </Button>
+            )}
+
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<BellRing className="w-4 h-4" />}
+              onClick={(e) => {
+                e.stopPropagation();
+                openAIRecModal();
+              }}
+              className="font-semibold"
+            >
+              Open AI Recommendations ({pendingCount})
+            </Button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsExpanded(!isExpanded);
+              }}
+              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors"
+              title={isExpanded ? 'Collapse preview' : 'Expand preview'}
+            >
+              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Expandable Preview Strip if user expands */}
+      {isExpanded && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1 animate-fadeIn">
+          {mockAIRecommendations.map((rec) => {
+            const isApplied = appliedRecs.includes(rec.id);
+            return (
+              <Card
+                key={rec.id}
+                onClick={openAIRecModal}
+                className={`p-4 cursor-pointer hover:border-cyan-500/60 transition-all ${
+                  isApplied ? 'opacity-75 border-emerald-800/60 bg-emerald-950/10' : 'border-slate-800'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                    {isApplied ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Sparkles className="w-4 h-4 text-cyan-400" />}
+                    {rec.title}
+                  </span>
+                  <span className="text-[10px] font-mono text-cyan-400 font-semibold">{rec.targetId}</span>
+                </div>
+                <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">"{rec.description}"</p>
+                <div className="mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-cyan-400 font-medium">
+                  <span>Click to view & apply</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </Card>
+            );
+          })}
+        </div>
       )}
     </div>
   );

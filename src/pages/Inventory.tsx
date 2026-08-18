@@ -8,8 +8,8 @@ import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Modal } from '../components/ui/Modal';
 import { EmptyState } from '../components/ui/EmptyState';
-import { mockSKUs } from '../data/mockData';
-import { SKUItem } from '../types';
+import { useWarehouse } from '../context/WarehouseContext';
+import { SKUItem, ZoneCode } from '../types';
 import {
   Search,
   Plus,
@@ -28,6 +28,7 @@ import { useToast } from '../components/ui/Toast';
 
 export const Inventory: React.FC = () => {
   const toast = useToast();
+  const { skus, reorderSKU, addNewSKU } = useWarehouse();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -37,16 +38,24 @@ export const Inventory: React.FC = () => {
   const [reorderQty, setReorderQty] = useState('100');
   const [isReordering, setIsReordering] = useState(false);
 
+  // Add SKU Modal State
+  const [isAddSkuOpen, setIsAddSkuOpen] = useState(false);
+  const [newSkuName, setNewSkuName] = useState('');
+  const [newSkuCategory, setNewSkuCategory] = useState('Packaging');
+  const [newSkuZone, setNewSkuZone] = useState<ZoneCode>('A');
+  const [newSkuStock, setNewSkuStock] = useState('100');
+  const [newSkuCost, setNewSkuCost] = useState('24.50');
+
   // Calculate counts for KPI summary
-  const totalSKUsCount = mockSKUs.length;
-  const healthyCount = mockSKUs.filter((s) => s.status === 'Healthy').length;
-  const lowStockCount = mockSKUs.filter((s) => s.status === 'Low Stock').length;
-  const criticalCount = mockSKUs.filter((s) => s.status === 'Critical Stock').length;
-  const outOfStockCount = mockSKUs.filter((s) => s.status === 'Out of Stock').length;
-  const damagedTotal = mockSKUs.reduce((acc, curr) => acc + curr.damaged, 0);
+  const totalSKUsCount = skus.length;
+  const healthyCount = skus.filter((s) => s.status === 'Healthy').length;
+  const lowStockCount = skus.filter((s) => s.status === 'Low Stock').length;
+  const criticalCount = skus.filter((s) => s.status === 'Critical Stock').length;
+  const outOfStockCount = skus.filter((s) => s.status === 'Out of Stock').length;
+  const damagedTotal = skus.reduce((acc, curr) => acc + curr.damaged, 0);
 
   const filteredSKUs = useMemo(() => {
-    return mockSKUs.filter((item) => {
+    return skus.filter((item) => {
       const matchesSearch =
         item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
         item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -58,20 +67,42 @@ export const Inventory: React.FC = () => {
 
       return matchesSearch && matchesCategory && matchesZone && matchesStatus;
     });
-  }, [searchTerm, categoryFilter, zoneFilter, statusFilter]);
+  }, [skus, searchTerm, categoryFilter, zoneFilter, statusFilter]);
 
   const handleCreateReorder = () => {
     if (!selectedSKU) return;
+    const qty = parseInt(reorderQty, 10) || 50;
     setIsReordering(true);
     setTimeout(() => {
       setIsReordering(false);
+      reorderSKU(selectedSKU.sku, qty);
       const skuCode = selectedSKU.sku;
       setSelectedSKU(null);
       toast.success(
-        'Purchase Order Generated',
-        `PO-9921 for ${reorderQty} units of ${skuCode} dispatched to vendor.`
+        'Stock Replenished & PO Dispatched',
+        `Added +${qty} units to ${skuCode}. Available stock is now live.`
       );
     }, 600);
+  };
+
+  const handleSaveNewSKU = () => {
+    if (!newSkuName.trim()) {
+      toast.error('Missing Name', 'Please enter a product name.');
+      return;
+    }
+    const created = addNewSKU({
+      name: newSkuName.trim(),
+      category: newSkuCategory,
+      zone: newSkuZone,
+      totalStock: parseInt(newSkuStock, 10) || 50,
+      unitCost: parseFloat(newSkuCost) || 19.99,
+      reorderPoint: Math.floor((parseInt(newSkuStock, 10) || 50) * 0.3),
+      safeStock: Math.floor((parseInt(newSkuStock, 10) || 50) * 0.15),
+    });
+
+    setIsAddSkuOpen(false);
+    setNewSkuName('');
+    toast.success('SKU Added to Catalog', `Created ${created.sku} (${created.name}) in Zone ${created.zone}.`);
   };
 
   const categories = ['All', 'Packaging', 'Electronics', 'Safety Gear', 'Machinery', 'Equipment', 'Consumables', 'Storage', 'Facilities'];
@@ -84,7 +115,7 @@ export const Inventory: React.FC = () => {
         subtitle="Real-time stock velocity, safety buffers, and autonomous reorder forecasting."
         badge={
           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">
-            {mockSKUs.length} Active SKUs Tracked
+            {skus.length} Active SKUs Tracked
           </span>
         }
         actions={
@@ -101,7 +132,7 @@ export const Inventory: React.FC = () => {
               variant="primary"
               size="sm"
               icon={<Plus className="w-4 h-4" />}
-              onClick={() => toast.info('Add SKU', 'Opened SKU intake staging dialog.')}
+              onClick={() => setIsAddSkuOpen(true)}
             >
               Add New SKU
             </Button>
@@ -374,6 +405,84 @@ export const Inventory: React.FC = () => {
           </div>
         </Modal>
       )}
+
+      {/* Add New SKU Modal */}
+      {isAddSkuOpen && (
+        <Modal
+          isOpen={isAddSkuOpen}
+          onClose={() => setIsAddSkuOpen(false)}
+          title="Add New Inventory SKU"
+          subtitle="Register incoming product into warehouse catalog and assign storage zone."
+          footer={
+            <>
+              <Button variant="secondary" size="sm" onClick={() => setIsAddSkuOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleSaveNewSKU}>
+                Save & Register SKU
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3.5 text-xs">
+            <Input
+              label="Product Title"
+              placeholder="e.g. Heavy Duty Poly Packing Straps 19mm"
+              value={newSkuName}
+              onChange={(e) => setNewSkuName(e.target.value)}
+              required
+            />
+
+            <div className="grid grid-cols-2 gap-3">
+              <Select
+                label="Category"
+                value={newSkuCategory}
+                onChange={(e) => setNewSkuCategory(e.target.value)}
+                options={[
+                  { value: 'Packaging', label: 'Packaging' },
+                  { value: 'Electronics', label: 'Electronics' },
+                  { value: 'Safety Gear', label: 'Safety Gear' },
+                  { value: 'Machinery', label: 'Machinery' },
+                  { value: 'Equipment', label: 'Equipment' },
+                  { value: 'Consumables', label: 'Consumables' },
+                  { value: 'Storage', label: 'Storage' },
+                ]}
+              />
+
+              <Select
+                label="Primary Storage Zone"
+                value={newSkuZone}
+                onChange={(e) => setNewSkuZone(e.target.value as ZoneCode)}
+                options={[
+                  { value: 'A', label: 'Zone A (Packaging)' },
+                  { value: 'B', label: 'Zone B (Electronics/Safety)' },
+                  { value: 'C', label: 'Zone C (High-Density Storage)' },
+                  { value: 'D', label: 'Zone D (Heavy Equipment)' },
+                  { value: 'E', label: 'Zone E (Machinery)' },
+                ]}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Initial Stock Units"
+                type="number"
+                value={newSkuStock}
+                onChange={(e) => setNewSkuStock(e.target.value)}
+              />
+
+              <Input
+                label="Unit Cost ($)"
+                type="number"
+                step="0.01"
+                value={newSkuCost}
+                onChange={(e) => setNewSkuCost(e.target.value)}
+              />
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };
+

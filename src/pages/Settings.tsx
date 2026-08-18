@@ -18,9 +18,11 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { useToast } from '../components/ui/Toast';
+import { useWarehouse } from '../context/WarehouseContext';
 
 export const Settings: React.FC = () => {
   const toast = useToast();
+  const { theme, setTheme } = useWarehouse();
   const [activeTab, setActiveTab] = useState('warehouse');
 
   const [warehouseName, setWarehouseName] = useState('Main Warehouse — Dallas Central Hub');
@@ -254,11 +256,11 @@ export const Settings: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
               label="UI Theme"
-              value="dark"
-              onChange={() => {}}
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as 'light' | 'dark')}
               options={[
-                { value: 'dark', label: 'Command Center Dark (Recommended)' },
-                { value: 'slate', label: 'Dark Slate Navy' },
+                { value: 'light', label: 'Enterprise Clean Light Mode (Active)' },
+                { value: 'dark', label: 'Command Center Cyberpunk Dark Mode' },
               ]}
             />
             <Select

@@ -7,6 +7,7 @@ import {
   initialCopilotMessages,
   cannedCopilotResponses
 } from '../data/mockData';
+import { useWarehouse } from '../context/WarehouseContext';
 import { CopilotMessage } from '../types';
 import {
   Bot,
@@ -22,7 +23,8 @@ import {
   AlertTriangle,
   Lightbulb,
   Building2,
-  Boxes
+  Boxes,
+  Plus
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/ui/Toast';
@@ -30,6 +32,7 @@ import { useToast } from '../components/ui/Toast';
 export const Copilot: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
+  const { orders, skus, pickers, exceptions, openCreateOrderModal } = useWarehouse();
   const [messages, setMessages] = useState<CopilotMessage[]>(initialCopilotMessages);
   const [inputQuery, setInputQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -37,11 +40,11 @@ export const Copilot: React.FC = () => {
 
   const suggestedQuestions = [
     'Which orders are at risk today?',
-    'Why is fulfillment slow?',
+    'Show me the latest orders',
+    'How do I add or stage a new order?',
     'What should I reorder?',
     'Which order should we prioritize?',
     'Where is the biggest bottleneck?',
-    'What happens if SKU-204 stock becomes 3?',
   ];
 
   const scrollToBottom = () => {
@@ -68,13 +71,41 @@ export const Copilot: React.FC = () => {
     setIsTyping(true);
 
     setTimeout(() => {
-      // Find canned response or generate intelligent default response
-      const matched = cannedCopilotResponses[text.trim()];
+      const lower = text.trim().toLowerCase();
       let botResponse: CopilotMessage;
 
-      if (matched) {
+      if (lower.includes('add order') || lower.includes('create order') || lower.includes('stage order') || lower.includes('order add')) {
         botResponse = {
-          ...matched,
+          id: Math.random().toString(36).substring(2, 9),
+          sender: 'assistant',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          content: `### 📦 Order Intake & Staging Engine\n\nYou can stage and create new fulfillment orders directly in WareMind AI. Each new order automatically:\n1. **Verifies live SKU inventory** across warehouse bins.\n2. **Allocates available stock** & reserves units.\n3. **Calculates SLA priority weights** & routes to the optimal warehouse zone.\n4. **Flags exceptions** if stock is insufficient.\n\nClick the button below to launch the order staging window:`,
+          suggestedActions: [
+            { label: '🚀 Open Create Order Window', action: 'open_create_order' },
+            { label: 'View All Orders', action: 'navigate_orders' }
+          ],
+          confidenceScore: 99
+        };
+      } else if (lower.includes('latest order') || lower.includes('show orders') || lower.includes('recent order')) {
+        const topOrders = orders.slice(0, 5);
+        botResponse = {
+          id: Math.random().toString(36).substring(2, 9),
+          sender: 'assistant',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          content: `### 📋 Latest Live Orders (${orders.length} Total Tracked)\n\nHere are the most recent fulfillment orders in the active queue:`,
+          tableData: {
+            headers: ['Order #', 'Customer', 'Priority', 'Status', 'SLA Clock', 'Value'],
+            rows: topOrders.map(o => [o.orderNumber, o.customer, o.priority, o.status, `${o.slaMinutesRemaining}m`, `$${o.totalValue.toLocaleString()}`])
+          },
+          suggestedActions: [
+            { label: '+ Stage New Order', action: 'open_create_order' },
+            { label: 'View Orders Dashboard', action: 'navigate_orders' }
+          ],
+          confidenceScore: 96
+        };
+      } else if (cannedCopilotResponses[text.trim()]) {
+        botResponse = {
+          ...cannedCopilotResponses[text.trim()],
           id: Math.random().toString(36).substring(2, 9),
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         };
@@ -83,22 +114,27 @@ export const Copilot: React.FC = () => {
           id: Math.random().toString(36).substring(2, 9),
           sender: 'assistant',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          content: `### 🤖 Live Warehouse State Evaluation\n\nI have parsed your request regarding **"${text.trim()}"** across all 5 warehouse zones, active order queues, and current SKU stock reserves.\n\n- **Live Operations Status**: 🟢 Operations Normal (94.7% SLA adherence)\n- **Active Bottlenecks**: Zone C picker congestion (88%)\n- **Next Scheduled Replenishment**: Tomorrow 08:30 (PO-8842 with 50 units of SKU-204)\n\nWould you like me to execute an automated allocation simulation or adjust picker routing parameters?`,
+          content: `### 🤖 Live Warehouse State Evaluation\n\nI have parsed your query regarding **"${text.trim()}"** across all **${orders.length} active orders**, **${skus.length} catalog SKUs**, and **${pickers.filter(p => p.status === 'Active').length} active pickers** on the floor.\n\n- **Live Orders**: ${orders.length} orders currently active\n- **Pending Picking**: ${orders.filter(o => o.status === 'Pending' || o.status === 'Picking').length} orders\n- **Orders at SLA Risk**: ${orders.filter(o => o.slaStatus === 'At Risk').length} orders\n- **Critical Exceptions**: ${exceptions.filter(e => e.status !== 'Resolved').length} active anomalies\n\nWhat action would you like to execute?`,
           suggestedActions: [
+            { label: '+ Stage New Order', action: 'open_create_order' },
             { label: 'View Smart Allocation', action: 'navigate_allocation' },
             { label: 'Optimize Picking Paths', action: 'navigate_picking' }
           ],
-          confidenceScore: 92
+          confidenceScore: 94
         };
       }
 
       setMessages((prev) => [...prev, botResponse]);
       setIsTyping(false);
-    }, 800);
+    }, 700);
   };
 
   const handleActionClick = (action: string) => {
-    if (action === 'navigate_allocation') {
+    if (action === 'open_create_order') {
+      openCreateOrderModal();
+    } else if (action === 'navigate_orders') {
+      navigate('/orders');
+    } else if (action === 'navigate_allocation') {
       navigate('/allocation');
     } else if (action === 'navigate_picking' || action === 'reassign_picker' || action === 'view_zone_c') {
       navigate('/picking');
@@ -317,19 +353,19 @@ export const Copilot: React.FC = () => {
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between p-2 rounded bg-slate-900/80 border border-slate-800">
                 <span className="text-slate-400">Total Active Orders:</span>
-                <span className="font-mono font-bold text-white">1,248</span>
+                <span className="font-mono font-bold text-white">{orders.length}</span>
               </div>
               <div className="flex justify-between p-2 rounded bg-rose-950/30 border border-rose-900/60">
                 <span className="text-slate-300">Orders At SLA Risk:</span>
-                <span className="font-mono font-bold text-rose-400">14 orders</span>
+                <span className="font-mono font-bold text-rose-400">{orders.filter(o => o.slaStatus === 'At Risk').length} orders</span>
               </div>
               <div className="flex justify-between p-2 rounded bg-slate-900/80 border border-slate-800">
                 <span className="text-slate-400">Active Pickers:</span>
-                <span className="font-mono font-bold text-emerald-400">18 on floor</span>
+                <span className="font-mono font-bold text-emerald-400">{pickers.filter(p => p.status === 'Active').length} on floor</span>
               </div>
               <div className="flex justify-between p-2 rounded bg-amber-950/30 border border-amber-900/60">
-                <span className="text-slate-300">Critical Conflicts:</span>
-                <span className="font-mono font-bold text-amber-400">SKU-204 (7 avail)</span>
+                <span className="text-slate-300">Total Catalog SKUs:</span>
+                <span className="font-mono font-bold text-amber-400">{skus.length} SKUs</span>
               </div>
             </div>
           </Card>

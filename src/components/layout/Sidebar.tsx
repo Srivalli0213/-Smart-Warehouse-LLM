@@ -14,6 +14,7 @@ import {
   Sparkles,
   ChevronRight
 } from 'lucide-react';
+import { useWarehouse } from '../../context/WarehouseContext';
 import { cn } from '../../utils/cn';
 
 interface SidebarProps {
@@ -29,14 +30,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
 }) => {
   const location = useLocation();
+  const { orders, skus, exceptions, openAIRecModal } = useWarehouse();
+
+  const atRiskCount = orders.filter((o) => o.slaStatus === 'At Risk').length;
+  const lowStockCount = skus.filter((s) => s.status !== 'Healthy').length;
+  const openExceptionsCount = exceptions.filter((e) => e.status !== 'Resolved').length;
 
   const navItems = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-    { to: '/orders', label: 'Orders', icon: Package, badge: '14 At Risk', badgeColor: 'bg-rose-950/80 text-rose-400 border-rose-800' },
-    { to: '/inventory', label: 'Inventory', icon: Boxes, badge: '23 Low', badgeColor: 'bg-amber-950/80 text-amber-400 border-amber-800' },
+    {
+      to: '/orders',
+      label: 'Orders',
+      icon: Package,
+      badge: atRiskCount > 0 ? `${atRiskCount} At Risk` : undefined,
+      badgeColor: 'bg-rose-950/80 text-rose-400 border-rose-800'
+    },
+    {
+      to: '/inventory',
+      label: 'Inventory',
+      icon: Boxes,
+      badge: lowStockCount > 0 ? `${lowStockCount} Low` : undefined,
+      badgeColor: 'bg-amber-950/80 text-amber-400 border-amber-800'
+    },
     { to: '/allocation', label: 'Smart Allocation', icon: BrainCircuit, isAI: true },
     { to: '/picking', label: 'Picking & Packing', icon: PickingIcon },
-    { to: '/exceptions', label: 'Exceptions', icon: AlertOctagon, badge: '8 Open', badgeColor: 'bg-rose-950/80 text-rose-400 border-rose-800' },
+    {
+      to: '/exceptions',
+      label: 'Exceptions',
+      icon: AlertOctagon,
+      badge: openExceptionsCount > 0 ? `${openExceptionsCount} Open` : undefined,
+      badgeColor: 'bg-rose-950/80 text-rose-400 border-rose-800'
+    },
     { to: '/analytics', label: 'Analytics', icon: LineChart },
     { to: '/copilot', label: 'AI Copilot', icon: Bot, isAI: true, glow: true },
     { to: '/settings', label: 'Settings', icon: Settings },
@@ -173,13 +197,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <p className="text-[11px] text-slate-300 leading-tight">
               3 active AI decisions pending review in Command Center.
             </p>
-            <NavLink
-              to="/allocation"
-              className="mt-2.5 flex items-center justify-between text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
+            <button
+              onClick={openAIRecModal}
+              className="mt-2.5 w-full flex items-center justify-between text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
             >
               <span>Review Conflicts</span>
               <ChevronRight className="w-3.5 h-3.5" />
-            </NavLink>
+            </button>
           </div>
         )}
 

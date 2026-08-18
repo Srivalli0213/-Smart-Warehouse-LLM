@@ -3,14 +3,15 @@ import { Card } from '../ui/Card';
 import { StatusBadge } from '../ui/StatusBadge';
 import { PriorityBadge } from '../ui/PriorityBadge';
 import { ProgressBar } from '../ui/ProgressBar';
-import { mockOrders } from '../../data/mockData';
+import { useWarehouse } from '../../context/WarehouseContext';
 import { ArrowRight, Clock, UserCheck, Layers } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const LiveOperationsSection: React.FC = () => {
   const navigate = useNavigate();
+  const { orders } = useWarehouse();
   // Display the top 4 live fulfillment orders
-  const activeOrders = mockOrders.slice(0, 4);
+  const activeOrders = orders.slice(0, 4);
 
   return (
     <div className="space-y-3">
@@ -33,7 +34,7 @@ export const LiveOperationsSection: React.FC = () => {
           onClick={() => navigate('/orders')}
           className="text-xs font-semibold text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 hover:underline"
         >
-          <span>View All Orders ({mockOrders.length})</span>
+          <span>View All Orders ({orders.length})</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>

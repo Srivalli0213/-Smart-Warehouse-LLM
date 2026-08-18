@@ -6,7 +6,7 @@ import { StatusBadge } from '../components/ui/StatusBadge';
 import { Modal } from '../components/ui/Modal';
 import { Tabs } from '../components/ui/Tabs';
 import { EmptyState } from '../components/ui/EmptyState';
-import { mockExceptions } from '../data/mockData';
+import { useWarehouse } from '../context/WarehouseContext';
 import { ExceptionItem } from '../types';
 import {
   AlertOctagon,
@@ -26,23 +26,24 @@ import { useNavigate } from 'react-router-dom';
 export const Exceptions: React.FC = () => {
   const toast = useToast();
   const navigate = useNavigate();
+  const { exceptions, resolveException, addException } = useWarehouse();
 
   const [activeTab, setActiveTab] = useState('All');
   const [selectedException, setSelectedException] = useState<ExceptionItem | null>(null);
-  const [resolvedIds, setResolvedIds] = useState<string[]>([]);
   const [isResolving, setIsResolving] = useState(false);
 
   const exceptionTabs = [
-    { id: 'All', label: 'All Exceptions', count: mockExceptions.length },
-    { id: 'Critical', label: 'Critical', count: mockExceptions.filter((e) => e.severity === 'Critical').length },
-    { id: 'Missing Item', label: 'Missing Items', count: mockExceptions.filter((e) => e.type === 'Missing Item').length },
-    { id: 'Damaged Item', label: 'Damaged', count: mockExceptions.filter((e) => e.type === 'Damaged Item').length },
-    { id: 'Picking Delay', label: 'Picking Delays', count: mockExceptions.filter((e) => e.type === 'Picking Delay').length },
-    { id: 'Resolved', label: 'Resolved', count: mockExceptions.filter((e) => e.status === 'Resolved' || resolvedIds.includes(e.id)).length },
+    { id: 'All', label: 'All Exceptions', count: exceptions.length },
+    { id: 'Critical', label: 'Critical', count: exceptions.filter((e) => e.severity === 'Critical' && e.status !== 'Resolved').length },
+    { id: 'Missing Item', label: 'Missing Items', count: exceptions.filter((e) => e.type === 'Missing Item' && e.status !== 'Resolved').length },
+    { id: 'Damaged Item', label: 'Damaged', count: exceptions.filter((e) => e.type === 'Damaged Item' && e.status !== 'Resolved').length },
+    { id: 'Stock Mismatch', label: 'Stock Mismatch', count: exceptions.filter((e) => e.type === 'Stock Mismatch' && e.status !== 'Resolved').length },
+    { id: 'Picking Delay', label: 'Picking Delays', count: exceptions.filter((e) => e.type === 'Picking Delay' && e.status !== 'Resolved').length },
+    { id: 'Resolved', label: 'Resolved', count: exceptions.filter((e) => e.status === 'Resolved').length },
   ];
 
-  const filteredExceptions = mockExceptions.filter((item) => {
-    const isActuallyResolved = item.status === 'Resolved' || resolvedIds.includes(item.id);
+  const filteredExceptions = exceptions.filter((item) => {
+    const isActuallyResolved = item.status === 'Resolved';
     if (activeTab === 'Resolved') return isActuallyResolved;
     if (activeTab === 'Critical') return item.severity === 'Critical' && !isActuallyResolved;
     if (activeTab === 'All') return true;
@@ -52,7 +53,7 @@ export const Exceptions: React.FC = () => {
   const handleResolveAction = (exc: ExceptionItem) => {
     setIsResolving(true);
     setTimeout(() => {
-      setResolvedIds((prev) => [...prev, exc.id]);
+      resolveException(exc.id);
       setIsResolving(false);
       setSelectedException(null);
       toast.success(
@@ -61,6 +62,22 @@ export const Exceptions: React.FC = () => {
       );
     }, 600);
   };
+
+  const handleReportAnomaly = () => {
+    const created = addException({
+      type: 'Stock Mismatch',
+      severity: 'High',
+      orderId: 'ORD-1042',
+      sku: 'SKU-204',
+      productName: 'Barcode Scanner X-200',
+      zone: 'C',
+      rootCause: 'Operator flagged count mismatch on shelf C-04-B2.',
+      recommendedAction: 'Execute RFID cycle scan to update database quantity.'
+    });
+    toast.success('Floor Anomaly Logged', `Logged incident ${created.id} in Zone ${created.zone}.`);
+  };
+
+  const activeCount = exceptions.filter((e) => e.status !== 'Resolved').length;
 
   return (
     <div className="space-y-6 pb-12">
@@ -75,7 +92,7 @@ export const Exceptions: React.FC = () => {
         subtitle="Detect, investigate, and autonomously resolve inventory mismatches and fulfillment anomalies."
         badge={
           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-950 text-rose-400 border border-rose-800">
-            {mockExceptions.length - resolvedIds.length} Active Anomalies
+            {activeCount} Active Anomalies
           </span>
         }
         actions={
@@ -83,7 +100,7 @@ export const Exceptions: React.FC = () => {
             variant="primary"
             size="sm"
             icon={<Plus className="w-4 h-4" />}
-            onClick={() => toast.info('Log Exception', 'Opened incident reporting modal.')}
+            onClick={handleReportAnomaly}
           >
             Report Floor Anomaly
           </Button>
@@ -106,7 +123,7 @@ export const Exceptions: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredExceptions.map((exc) => {
-            const isResolved = exc.status === 'Resolved' || resolvedIds.includes(exc.id);
+            const isResolved = exc.status === 'Resolved';
 
             return (
               <Card

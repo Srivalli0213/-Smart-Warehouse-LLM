@@ -119,8 +119,10 @@ export interface AIRecommendation {
 export interface KPIMetric {
   title: string;
   value: string | number;
-  change: string;
-  isPositive: boolean;
+  change?: string;
+  isPositive?: boolean;
+  badge?: string;
+  badgeType?: 'success' | 'warning' | 'error' | 'info' | 'neutral';
   subtitle?: string;
   iconName?: string;
 }

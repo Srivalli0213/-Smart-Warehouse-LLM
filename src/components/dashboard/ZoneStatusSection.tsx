@@ -1,11 +1,12 @@
 import React from 'react';
 import { Card } from '../ui/Card';
-import { mockZones } from '../../data/mockData';
+import { useWarehouse } from '../../context/WarehouseContext';
 import { MapPin, Users, ShoppingBag, Gauge, ArrowUpRight, Flame, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const ZoneStatusSection: React.FC = () => {
   const navigate = useNavigate();
+  const { zones, orders, pickers } = useWarehouse();
 
   const getStatusBadge = (congestion: string) => {
     switch (congestion) {
@@ -68,7 +69,23 @@ export const ZoneStatusSection: React.FC = () => {
 
       {/* Visual Zone Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        {mockZones.map((zone) => {
+        {zones.map((zone) => {
+          const zoneActivePickers = pickers.filter(p => p.zone === zone.code && p.status === 'Active').length || 1;
+          const zoneOrdersWaiting = orders.filter(o => o.zone === zone.code && o.status !== 'Dispatched').length;
+          
+          let congestionState = zone.congestion;
+          let congestionPct = zone.congestionPercent;
+          if (zoneOrdersWaiting >= 4) {
+            congestionState = 'Congested';
+            congestionPct = 85;
+          } else if (zoneOrdersWaiting >= 2) {
+            congestionState = 'Moderate';
+            congestionPct = 52;
+          } else {
+            congestionState = 'Normal';
+            congestionPct = 25;
+          }
+
           return (
             <Card
               key={zone.code}
@@ -84,7 +101,7 @@ export const ZoneStatusSection: React.FC = () => {
                     </span>
                     <span className="text-xs font-bold text-white">Zone {zone.code}</span>
                   </div>
-                  {getStatusBadge(zone.congestion)}
+                  {getStatusBadge(congestionState)}
                 </div>
 
                 <p className="text-[11px] text-slate-400 line-clamp-2 my-2 leading-tight">
@@ -99,26 +116,26 @@ export const ZoneStatusSection: React.FC = () => {
                     </span>
                     <span
                       className={`font-mono font-bold ${
-                        zone.congestionPercent > 70
+                        congestionPct > 70
                           ? 'text-rose-400'
-                          : zone.congestionPercent > 40
+                          : congestionPct > 40
                           ? 'text-amber-400'
                           : 'text-emerald-400'
                       }`}
                     >
-                      {zone.congestionPercent}%
+                      {congestionPct}%
                     </span>
                   </div>
                   <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        zone.congestionPercent > 70
+                        congestionPct > 70
                           ? 'bg-rose-500'
-                          : zone.congestionPercent > 40
+                          : congestionPct > 40
                           ? 'bg-amber-500'
                           : 'bg-emerald-500'
                       }`}
-                      style={{ width: `${zone.congestionPercent}%` }}
+                      style={{ width: `${congestionPct}%` }}
                     />
                   </div>
                 </div>
@@ -129,13 +146,13 @@ export const ZoneStatusSection: React.FC = () => {
                 <div className="flex items-center gap-1.5 text-slate-300">
                   <Users className="w-3.5 h-3.5 text-blue-400" />
                   <span>
-                    <strong className="text-white font-mono">{zone.activePickers}</strong> pickers
+                    <strong className="text-white font-mono">{zoneActivePickers}</strong> pickers
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-300">
                   <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
                   <span>
-                    <strong className="text-white font-mono">{zone.ordersWaiting}</strong> waiting
+                    <strong className="text-white font-mono">{zoneOrdersWaiting}</strong> waiting
                   </span>
                 </div>
               </div>

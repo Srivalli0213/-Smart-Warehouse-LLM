@@ -5,7 +5,7 @@ import { Button } from '../components/ui/Button';
 import { AIRecommendationsSection } from '../components/dashboard/AIRecommendationsSection';
 import { LiveOperationsSection } from '../components/dashboard/LiveOperationsSection';
 import { ZoneStatusSection } from '../components/dashboard/ZoneStatusSection';
-import { mockKPIs } from '../data/mockData';
+import { useWarehouse } from '../context/WarehouseContext';
 import {
   Boxes,
   ShoppingBag,
@@ -18,7 +18,8 @@ import {
   Sparkles,
   RefreshCw,
   Share2,
-  Bot
+  Bot,
+  Plus
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/ui/Toast';
@@ -26,6 +27,7 @@ import { useToast } from '../components/ui/Toast';
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
+  const { kpis, openCreateOrderModal } = useWarehouse();
 
   const handleRefresh = () => {
     toast.info('Telemetry Synced', 'Refreshed all warehouse sensors, queues, and picker positions.');
@@ -69,6 +71,14 @@ export const Dashboard: React.FC = () => {
               Sync Telemetry
             </Button>
             <Button
+              variant="primary"
+              size="sm"
+              icon={<Plus className="w-4 h-4" />}
+              onClick={openCreateOrderModal}
+            >
+              Stage Order
+            </Button>
+            <Button
               variant="ai"
               size="sm"
               icon={<Bot className="w-4 h-4" />}
@@ -83,7 +93,7 @@ export const Dashboard: React.FC = () => {
       {/* 8 Primary KPI Cards */}
       <div>
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {mockKPIs.map((kpi, index) => (
+          {kpis.map((kpi, index) => (
             <KPICard
               key={kpi.title}
               title={kpi.title}

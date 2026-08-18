@@ -4,7 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { StatusBadge } from '../components/ui/StatusBadge';
-import { mockPickers, mockZones } from '../data/mockData';
+import { useWarehouse } from '../context/WarehouseContext';
 import { Picker } from '../types';
 import {
   Users,
@@ -24,12 +24,17 @@ import { useToast } from '../components/ui/Toast';
 
 export const Picking: React.FC = () => {
   const toast = useToast();
+  const { pickers, zones, orders } = useWarehouse();
   const [selectedZone, setSelectedZone] = useState<string>('All');
   const [isRouteOptimized, setIsRouteOptimized] = useState(false);
 
-  const filteredPickers = mockPickers.filter(
+  const filteredPickers = pickers.filter(
     (p) => selectedZone === 'All' || p.zone === selectedZone
   );
+
+  const activePickersCount = pickers.filter((p) => p.status === 'Active').length;
+  const pickingOrdersCount = orders.filter((o) => o.status === 'Picking').length;
+  const packingOrdersCount = orders.filter((o) => o.status === 'Packing').length;
 
   const handleOptimizeRoutes = () => {
     setIsRouteOptimized(true);
@@ -57,7 +62,7 @@ export const Picking: React.FC = () => {
         subtitle="Manage active workforce, live pick orders, and TSP route pathing."
         badge={
           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">
-            {mockPickers.filter((p) => p.status === 'Active').length} Active Pickers On Floor
+            {activePickersCount} Active Pickers On Floor
           </span>
         }
         actions={
@@ -76,19 +81,19 @@ export const Picking: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         <Card className="p-4 border-slate-800">
           <p className="text-xs text-slate-400 uppercase font-semibold">Active Pickers</p>
-          <p className="text-2xl font-bold text-white font-display mt-1">18</p>
+          <p className="text-2xl font-bold text-white font-display mt-1">{activePickersCount}</p>
           <span className="text-[10px] text-emerald-400">92% utilization</span>
         </Card>
 
         <Card className="p-4 border-slate-800">
           <p className="text-xs text-slate-400 uppercase font-semibold">Orders Picking</p>
-          <p className="text-2xl font-bold text-blue-400 font-display mt-1">24</p>
+          <p className="text-2xl font-bold text-blue-400 font-display mt-1">{pickingOrdersCount}</p>
           <span className="text-[10px] text-slate-400">In-progress batches</span>
         </Card>
 
         <Card className="p-4 border-slate-800">
           <p className="text-xs text-slate-400 uppercase font-semibold">Orders Packing</p>
-          <p className="text-2xl font-bold text-amber-400 font-display mt-1">19</p>
+          <p className="text-2xl font-bold text-amber-400 font-display mt-1">{packingOrdersCount}</p>
           <span className="text-[10px] text-slate-400">At packing stations</span>
         </Card>
 

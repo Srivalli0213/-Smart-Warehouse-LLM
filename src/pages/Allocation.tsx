@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { PriorityBadge } from '../components/ui/PriorityBadge';
 import { Modal } from '../components/ui/Modal';
 import { useToast } from '../components/ui/Toast';
+import { useWarehouse } from '../context/WarehouseContext';
 import {
   BrainCircuit,
   Sparkles,
@@ -24,6 +25,7 @@ import { useNavigate } from 'react-router-dom';
 export const Allocation: React.FC = () => {
   const toast = useToast();
   const navigate = useNavigate();
+  const { applyAllocationDecision, skus, orders } = useWarehouse();
 
   const [isDecisionApplied, setIsDecisionApplied] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -35,9 +37,10 @@ export const Allocation: React.FC = () => {
     setTimeout(() => {
       setIsCalculating(false);
       setIsDecisionApplied(true);
+      applyAllocationDecision('SKU-204', '1042', '1043', allocationSliderVal);
       toast.success(
         'AI Allocation Decision Executed',
-        '7 units of SKU-204 allocated to Order #1042. Order #1043 queued for PO-8842 replenishment.'
+        `${allocationSliderVal} units of SKU-204 allocated to Order #1042. Order #1043 queued for PO-8842 replenishment.`
       );
     }, 700);
   };

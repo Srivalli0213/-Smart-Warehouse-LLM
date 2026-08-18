@@ -6,7 +6,8 @@ import { Button } from '../components/ui/Button';
 import { PriorityBadge } from '../components/ui/PriorityBadge';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { mockOrders } from '../data/mockData';
+import { useWarehouse } from '../context/WarehouseContext';
+import { OrderStatus } from '../types';
 import {
   ArrowLeft,
   Clock,
@@ -21,7 +22,11 @@ import {
   Truck,
   Box,
   BrainCircuit,
-  PackageCheck
+  PackageCheck,
+  Play,
+  CheckCircle,
+  Send,
+  UserCheck
 } from 'lucide-react';
 import { useToast } from '../components/ui/Toast';
 
@@ -29,23 +34,63 @@ export const OrderDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const toast = useToast();
+  const { orders, updateOrderStatus, assignPickerToOrder, expediteOrder, pickers } = useWarehouse();
 
-  // Find order or default to first order (1042)
-  const order = mockOrders.find((o) => o.id === id) || mockOrders[0];
+  // Find order from live context
+  const order = orders.find((o) => o.id === id || o.orderNumber === id) || orders[0];
 
-  const timelineSteps = [
-    { label: 'Created', time: '14:20', status: 'completed' },
-    { label: 'Priority Determined', time: '14:22', status: 'completed' },
-    { label: 'Inventory Allocated', time: '14:25', status: order.status === 'Pending' ? 'current' : 'completed' },
-    { label: 'Picking', time: '14:35', status: order.status === 'Picking' ? 'current' : order.status === 'Pending' ? 'upcoming' : 'completed' },
-    { label: 'Packing', time: '14:55', status: order.status === 'Packing' ? 'current' : ['Ready for Dispatch', 'Dispatched', 'QC Check'].includes(order.status) ? 'completed' : 'upcoming' },
-    { label: 'Quality Check', time: '15:10', status: order.status === 'QC Check' ? 'current' : ['Ready for Dispatch', 'Dispatched'].includes(order.status) ? 'completed' : 'upcoming' },
-    { label: 'Dispatch', time: '15:30', status: order.status === 'Ready for Dispatch' ? 'current' : order.status === 'Dispatched' ? 'completed' : 'upcoming' },
-  ];
+  const getNextStatus = (current: OrderStatus): OrderStatus | null => {
+    switch (current) {
+      case 'Pending': return 'Picking';
+      case 'Picking': return 'Packing';
+      case 'Packing': return 'QC Check';
+      case 'QC Check': return 'Ready for Dispatch';
+      case 'Ready for Dispatch': return 'Dispatched';
+      default: return null;
+    }
+  };
+
+  const nextStatus = order ? getNextStatus(order.status) : null;
+
+  const handleAdvanceStage = () => {
+    if (!order || !nextStatus) return;
+    updateOrderStatus(order.id, nextStatus);
+    toast.success(
+      'Stage Advanced',
+      `Order #${order.orderNumber} successfully advanced to ${nextStatus}.`
+    );
+  };
+
+  const handlePickerSelect = (pickerName: string) => {
+    if (!order || !pickerName) return;
+    assignPickerToOrder(order.id, pickerName);
+    toast.success('Picker Assigned', `${pickerName} assigned to Order #${order.orderNumber}.`);
+  };
 
   const handleSimulateExpedite = () => {
-    toast.success('Order Expedited', `Prioritized Order #${order.id} in Zone ${order.zone} fast-lane picking queue.`);
+    if (!order) return;
+    expediteOrder(order.id);
+    toast.success('Order Expedited', `Prioritized Order #${order.orderNumber} in Zone ${order.zone} fast-lane picking queue.`);
   };
+
+  if (!order) {
+    return (
+      <div className="p-8 text-center space-y-4">
+        <h2 className="text-xl font-bold text-white">Order Not Found</h2>
+        <Button variant="primary" onClick={() => navigate('/orders')}>Back to Orders</Button>
+      </div>
+    );
+  }
+
+  const timelineSteps = [
+    { label: 'Created', time: order.createdAt?.split(' ')[1] || '14:20', status: 'completed' },
+    { label: 'Priority Determined', time: 'AI Scaled', status: 'completed' },
+    { label: 'Inventory Allocated', time: 'Instant', status: order.status === 'Pending' ? 'current' : 'completed' },
+    { label: 'Picking', time: 'Zone ' + order.zone, status: order.status === 'Picking' ? 'current' : order.status === 'Pending' ? 'upcoming' : 'completed' },
+    { label: 'Packing', time: 'Station 4', status: order.status === 'Packing' ? 'current' : ['Ready for Dispatch', 'Dispatched', 'QC Check'].includes(order.status) ? 'completed' : 'upcoming' },
+    { label: 'Quality Check', time: 'QC Bay 2', status: order.status === 'QC Check' ? 'current' : ['Ready for Dispatch', 'Dispatched'].includes(order.status) ? 'completed' : 'upcoming' },
+    { label: 'Dispatch', time: order.slaDeadline, status: order.status === 'Ready for Dispatch' ? 'current' : order.status === 'Dispatched' ? 'completed' : 'upcoming' },
+  ];
 
   return (
     <div className="space-y-6 pb-12">
@@ -62,7 +107,7 @@ export const OrderDetails: React.FC = () => {
         <PageHeader
           title={
             <div className="flex items-center gap-3">
-              <span>Order #{order.id}</span>
+              <span>{order.orderNumber}</span>
               <PriorityBadge priority={order.priority} size="md" />
               <StatusBadge status={order.status} size="md" />
             </div>
@@ -70,6 +115,16 @@ export const OrderDetails: React.FC = () => {
           subtitle={`Customer: ${order.customer} • Destination: ${order.destination}`}
           actions={
             <>
+              {nextStatus && (
+                <Button
+                  variant="ai"
+                  size="sm"
+                  onClick={handleAdvanceStage}
+                  icon={<Play className="w-4 h-4" />}
+                >
+                  Advance to {nextStatus}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -92,10 +147,15 @@ export const OrderDetails: React.FC = () => {
 
       {/* Fulfillment Timeline */}
       <Card className="p-5">
-        <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Truck className="w-4 h-4 text-blue-400" />
-          Fulfillment Timeline Progression
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+            <Truck className="w-4 h-4 text-blue-400" />
+            Fulfillment Timeline Progression
+          </h3>
+          <span className="text-xs font-mono text-cyan-400 font-bold">
+            Current Stage: {order.status} ({order.progress}%)
+          </span>
+        </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 relative">
           {timelineSteps.map((step, idx) => {
@@ -274,12 +334,26 @@ export const OrderDetails: React.FC = () => {
                   <Clock className="w-3 h-3" /> {order.slaMinutesRemaining} mins remaining
                 </span>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-400">Assigned Picker:</span>
-                <span className="font-medium text-slate-200 flex items-center gap-1">
-                  <User className="w-3 h-3 text-blue-400" />
-                  {order.assignedPicker || 'Queue Staging'}
-                </span>
+              <div className="space-y-1.5 pt-1">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-400">Assigned Picker:</span>
+                  <span className="font-medium text-slate-200 flex items-center gap-1">
+                    <User className="w-3 h-3 text-blue-400" />
+                    {order.assignedPicker || 'Unassigned'}
+                  </span>
+                </div>
+                <select
+                  value={order.assignedPicker || ''}
+                  onChange={(e) => handlePickerSelect(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded px-2 py-1 mt-1 focus:ring-1 focus:ring-blue-500"
+                >
+                  <option value="">-- Assign Floor Picker --</option>
+                  {pickers.map((p) => (
+                    <option key={p.id} value={p.name}>
+                      {p.name} (Zone {p.zone} - {p.status})
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Primary Zone:</span>

@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { PriorityBadge } from '../components/ui/PriorityBadge';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { EmptyState } from '../components/ui/EmptyState';
-import { mockOrders } from '../data/mockData';
+import { useWarehouse } from '../context/WarehouseContext';
 import { Order } from '../types';
 import {
   Search,
@@ -20,7 +20,8 @@ import {
   Flame,
   CheckCircle2,
   FileSpreadsheet,
-  Plus
+  Plus,
+  Sparkles
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/ui/Toast';
@@ -28,31 +29,33 @@ import { useToast } from '../components/ui/Toast';
 export const Orders: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
+  const { orders, openCreateOrderModal } = useWarehouse();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [activeStatusTab, setActiveStatusTab] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
   const [slaFilter, setSlaFilter] = useState('All');
-  const [sortBy, setSortBy] = useState<'sla' | 'value' | 'priority' | 'date'>('sla');
+  const [sortBy, setSortBy] = useState<'sla' | 'value' | 'priority' | 'date'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
   const statusTabs = [
-    { id: 'All', label: 'All Orders', count: mockOrders.length },
-    { id: 'Pending', label: 'Pending', count: mockOrders.filter((o) => o.status === 'Pending').length },
-    { id: 'Picking', label: 'Picking', count: mockOrders.filter((o) => o.status === 'Picking').length },
-    { id: 'Packing', label: 'Packing', count: mockOrders.filter((o) => o.status === 'Packing').length },
-    { id: 'QC Check', label: 'QC Check', count: mockOrders.filter((o) => o.status === 'QC Check').length },
-    { id: 'Ready for Dispatch', label: 'Ready', count: mockOrders.filter((o) => o.status === 'Ready for Dispatch').length },
-    { id: 'Dispatched', label: 'Dispatched', count: mockOrders.filter((o) => o.status === 'Dispatched').length },
+    { id: 'All', label: 'All Orders', count: orders.length },
+    { id: 'Pending', label: 'Pending', count: orders.filter((o) => o.status === 'Pending').length },
+    { id: 'Picking', label: 'Picking', count: orders.filter((o) => o.status === 'Picking').length },
+    { id: 'Packing', label: 'Packing', count: orders.filter((o) => o.status === 'Packing').length },
+    { id: 'QC Check', label: 'QC Check', count: orders.filter((o) => o.status === 'QC Check').length },
+    { id: 'Ready for Dispatch', label: 'Ready', count: orders.filter((o) => o.status === 'Ready for Dispatch').length },
+    { id: 'Dispatched', label: 'Dispatched', count: orders.filter((o) => o.status === 'Dispatched').length },
   ];
 
   const filteredOrders = useMemo(() => {
-    return mockOrders
+    return orders
       .filter((order) => {
         const matchesSearch =
           order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
           order.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          order.destination.toLowerCase().includes(searchTerm.toLowerCase());
+          order.destination.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          order.id.toLowerCase().includes(searchTerm.toLowerCase());
 
         const matchesStatus = activeStatusTab === 'All' || order.status === activeStatusTab;
         const matchesPriority = priorityFilter === 'All' || order.priority === priorityFilter;
@@ -74,9 +77,20 @@ export const Orders: React.FC = () => {
         }
         return sortOrder === 'asc' ? comparison : -comparison;
       });
-  }, [searchTerm, activeStatusTab, priorityFilter, slaFilter, sortBy, sortOrder]);
+  }, [orders, searchTerm, activeStatusTab, priorityFilter, slaFilter, sortBy, sortOrder]);
 
   const handleExportCSV = () => {
+    const headers = ['OrderNumber,Customer,Tier,Destination,ItemsCount,TotalValue,Priority,Status,Zone,SLA'];
+    const rows = filteredOrders.map(o => `"${o.orderNumber}","${o.customer}","${o.companyTier}","${o.destination}",${o.itemsCount},${o.totalValue},"${o.priority}","${o.status}","${o.zone}","${o.slaDeadline}"`);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `waremind_orders_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
     toast.success('Orders Exported', `Exported ${filteredOrders.length} orders to CSV format.`);
   };
 
@@ -84,7 +98,7 @@ export const Orders: React.FC = () => {
     <div className="space-y-6 pb-10">
       {/* Header */}
       <PageHeader
-        title="Orders"
+        title="Fulfillment Orders"
         subtitle="Manage and prioritize warehouse fulfillment."
         badge={
           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-950 text-blue-400 border border-blue-800">
@@ -105,7 +119,7 @@ export const Orders: React.FC = () => {
               variant="primary"
               size="sm"
               icon={<Plus className="w-4 h-4" />}
-              onClick={() => toast.info('New Order Staged', 'Simulated intake of incoming ERP order stream.')}
+              onClick={openCreateOrderModal}
             >
               Stage New Order
             </Button>

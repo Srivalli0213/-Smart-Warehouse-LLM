@@ -12,9 +12,14 @@ import {
   CheckCircle2,
   AlertTriangle,
   Flame,
-  ArrowRight
+  ArrowRight,
+  Plus,
+  Sun,
+  Moon,
+  Sparkles
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useWarehouse } from '../../context/WarehouseContext';
 import { cn } from '../../utils/cn';
 
 interface NavbarProps {
@@ -23,6 +28,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenSidebar }) => {
   const navigate = useNavigate();
+  const { openCreateOrderModal, openAIRecModal, exceptions, orders, theme, toggleTheme } = useWarehouse();
   const [isWarehouseDropdownOpen, setIsWarehouseDropdownOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -34,6 +40,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSidebar }) => {
     { id: 'wh-2', name: 'Chicago North Staging Facility', status: 'Normal (91.2%)', active: false },
     { id: 'wh-3', name: 'Memphis Air Cargo Hub', status: 'High Traffic (88.4%)', active: false },
   ];
+
+  const unreadAlertsCount = exceptions.filter((e) => e.status !== 'Resolved').length;
 
   const notifications = [
     {
@@ -74,7 +82,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSidebar }) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     const query = searchQuery.trim().toLowerCase();
-    if (query.startsWith('ord') || query.includes('1042') || query.includes('1043') || query.includes('order')) {
+    
+    // Check if query directly matches any order number
+    const matchedOrder = orders.find(o => o.orderNumber.toLowerCase().includes(query) || o.id === query);
+    if (matchedOrder) {
+      navigate(`/orders/${matchedOrder.id}`);
+      return;
+    }
+
+    if (query.startsWith('ord') || query.includes('order')) {
       navigate('/orders');
     } else if (query.startsWith('sku') || query.includes('tape') || query.includes('scanner') || query.includes('stock')) {
       navigate('/inventory');
@@ -150,7 +166,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSidebar }) => {
           </div>
           <input
             type="text"
-            placeholder="Search Orders, SKUs, Zones, Pickers..."
+            placeholder="Search Orders (e.g. ORD-1042), SKUs, Zones..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3 py-1.5 bg-slate-900/80 border border-slate-700/80 rounded-lg text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
@@ -158,16 +174,53 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSidebar }) => {
         </form>
       </div>
 
-      {/* Right side: Operational status, Notifications, Profile */}
-      <div className="flex items-center gap-2 sm:gap-4">
+      {/* Right side: New Order Button, Operational status, Notifications, Profile */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Quick New Order Button */}
+        <button
+          onClick={openCreateOrderModal}
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-glow-sm transition-all"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Stage Order</span>
+        </button>
+
         {/* Operational Status Pill */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-800/80 text-emerald-400 text-xs font-medium shadow-glow-emerald">
+        <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-800/80 text-emerald-400 text-xs font-medium shadow-glow-emerald">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
           <span>Operations Normal</span>
         </div>
+
+        {/* AI Recommendations Action Trigger */}
+        <button
+          onClick={openAIRecModal}
+          className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900/90 border border-cyan-800/80 text-cyan-300 text-xs font-semibold shadow-glow-sm transition-all group"
+          title="Open AI Recommended Actions"
+          aria-label="AI Recommended Actions"
+        >
+          <Sparkles className="w-4 h-4 text-cyan-400 group-hover:rotate-12 transition-transform" />
+          <span className="hidden sm:inline">AI Actions</span>
+          <span className="flex h-4 w-4 items-center justify-center rounded-full bg-cyan-500 text-[10px] font-bold text-slate-950 font-mono">
+            3
+          </span>
+        </button>
+
+        {/* Theme Toggle Button (Light/Dark) */}
+        <button
+          onClick={toggleTheme}
+          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors flex items-center justify-center"
+          title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+          aria-label="Toggle Theme"
+        >
+          {theme === 'light' ? (
+            <Moon className="w-5 h-5 text-indigo-500 hover:text-indigo-600 transition-transform hover:scale-110" />
+          ) : (
+            <Sun className="w-5 h-5 text-amber-400 hover:text-amber-300 transition-transform hover:scale-110" />
+          )}
+        </button>
 
         {/* Notification Bell */}
         <div className="relative">
@@ -182,7 +235,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSidebar }) => {
           >
             <Bell className="w-5 h-5" />
             <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white shadow-glow-rose">
-              4
+              {unreadAlertsCount}
             </span>
           </button>
 

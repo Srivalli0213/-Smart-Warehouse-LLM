@@ -53,6 +53,9 @@ interface WarehouseContextType {
   isAIRecModalOpen: boolean;
   openAIRecModal: () => void;
   closeAIRecModal: () => void;
+  isWarRoomActive: boolean;
+  executeWarRoomResolution: (actions?: any[]) => void;
+  resetWarRoomIncident: () => void;
   addNewSKU: (skuItem: Partial<SKUItem>) => SKUItem;
   resolveException: (exceptionId: string) => void;
   addException: (exception: Partial<ExceptionItem>) => ExceptionItem;
@@ -452,10 +455,15 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         }
 
+        const isDispatched = newStatus === 'Dispatched';
+
         return {
           ...order,
           status: newStatus,
-          progress: autoProgress
+          progress: autoProgress,
+          slaStatus: isDispatched ? 'On Track' : order.slaStatus,
+          slaMinutesRemaining: isDispatched ? 0 : order.slaMinutesRemaining,
+          riskScore: isDispatched ? 0 : order.riskScore
         };
       })
     );
@@ -611,6 +619,92 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   };
 
+  // War Room incident resolution handler
+  const [isWarRoomActive, setIsWarRoomActive] = useState(true);
+
+  const executeWarRoomResolution = (approvedActions?: any[]) => {
+    // 1. Reallocate SKU-204 stock & buffer transfer
+    setSkus((prev) =>
+      prev.map((s) => {
+        if (s.sku === 'SKU-204') {
+          return {
+            ...s,
+            available: 0,
+            reserved: s.reserved + 7,
+            status: 'Low Stock'
+          };
+        }
+        if (s.sku === 'SKU-102') {
+          return {
+            ...s,
+            status: 'Healthy',
+            totalStock: s.totalStock + 250,
+            available: s.available + 250
+          };
+        }
+        return s;
+      })
+    );
+
+    // 2. Update Order #1042 and #1043
+    setOrders((prev) =>
+      prev.map((order) => {
+        if (order.id === '1042' || order.orderNumber === 'ORD-1042') {
+          return {
+            ...order,
+            status: 'Picking',
+            progress: 45,
+            slaStatus: 'On Track',
+            riskScore: 12,
+            assignedPicker: 'Elena Rostova',
+            items: order.items.map((i) =>
+              i.sku === 'SKU-204' ? { ...i, allocated: 7, status: 'Allocated' } : i
+            )
+          };
+        }
+        if (order.id === '1043' || order.orderNumber === 'ORD-1043') {
+          return {
+            ...order,
+            riskScore: 40,
+            riskReason: 'Transferred 3 buffer units from Bin B-04; remaining balance queued for PO-8842.'
+          };
+        }
+        if (['1046', '1049', '1051'].includes(order.id) || ['ORD-1046', 'ORD-1049', 'ORD-1051'].includes(order.orderNumber)) {
+          return {
+            ...order,
+            slaStatus: 'On Track',
+            riskScore: Math.max(10, order.riskScore - 35)
+          };
+        }
+        return order;
+      })
+    );
+
+    // 3. Shift Elena Rostova to Zone C
+    setPickers((prev) =>
+      prev.map((p) =>
+        p.name.includes('Elena') || p.id === 'P-101'
+          ? { ...p, zone: 'C', currentTask: 'ORD-1042 Priority Picking', status: 'Active' }
+          : p
+      )
+    );
+
+    // 4. Resolve SKU-204 stock mismatch exceptions
+    setExceptions((prev) =>
+      prev.map((e) =>
+        e.sku === 'SKU-204' || e.orderId.includes('1042')
+          ? { ...e, status: 'Resolved', recommendedAction: 'Resolved via AI War Room Autonomous Allocation & Zone Shift.' }
+          : e
+      )
+    );
+
+    setIsWarRoomActive(false);
+  };
+
+  const resetWarRoomIncident = () => {
+    setIsWarRoomActive(true);
+  };
+
   // Reset to original mock data
   const resetToDefaultData = () => {
     localStorage.removeItem(LOCAL_STORAGE_KEY_ORDERS);
@@ -622,6 +716,7 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setExceptions(defaultExceptions);
     setPickers(defaultPickers);
     setZones(defaultZones);
+    setIsWarRoomActive(true);
   };
 
   return (
@@ -639,6 +734,9 @@ export const WarehouseProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isAIRecModalOpen,
         openAIRecModal,
         closeAIRecModal,
+        isWarRoomActive,
+        executeWarRoomResolution,
+        resetWarRoomIncident,
         theme,
         setTheme,
         toggleTheme,

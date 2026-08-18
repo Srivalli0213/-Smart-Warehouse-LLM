@@ -2,7 +2,6 @@ import React from 'react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { KPICard } from '../components/ui/KPICard';
 import { Button } from '../components/ui/Button';
-import { AIRecommendationsSection } from '../components/dashboard/AIRecommendationsSection';
 import { LiveOperationsSection } from '../components/dashboard/LiveOperationsSection';
 import { ZoneStatusSection } from '../components/dashboard/ZoneStatusSection';
 import { useWarehouse } from '../context/WarehouseContext';
@@ -19,7 +18,8 @@ import {
   RefreshCw,
   Share2,
   Bot,
-  Plus
+  Plus,
+  Zap
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../components/ui/Toast';
@@ -27,7 +27,7 @@ import { useToast } from '../components/ui/Toast';
 export const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
-  const { kpis, openCreateOrderModal } = useWarehouse();
+  const { kpis, openCreateOrderModal, isWarRoomActive } = useWarehouse();
 
   const handleRefresh = () => {
     toast.info('Telemetry Synced', 'Refreshed all warehouse sensors, queues, and picker positions.');
@@ -106,9 +106,6 @@ export const Dashboard: React.FC = () => {
           ))}
         </div>
       </div>
-
-      {/* AI Recommended Actions (Visually Prominent) */}
-      <AIRecommendationsSection />
 
       {/* Live Warehouse Operations */}
       <LiveOperationsSection />

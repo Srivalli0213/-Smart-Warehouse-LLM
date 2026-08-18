@@ -106,9 +106,16 @@ export const OrderDetails: React.FC = () => {
 
         <PageHeader
           title={
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
               <span>{order.orderNumber}</span>
-              <PriorityBadge priority={order.priority} size="md" />
+              {order.status === 'Dispatched' ? (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  SLA Fulfilled On-Time
+                </span>
+              ) : (
+                <PriorityBadge priority={order.priority} size="md" />
+              )}
               <StatusBadge status={order.status} size="md" />
             </div>
           }
@@ -133,13 +140,15 @@ export const OrderDetails: React.FC = () => {
               >
                 AI Allocation View
               </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSimulateExpedite}
-              >
-                Expedite Order
-              </Button>
+              {order.status !== 'Dispatched' && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleSimulateExpedite}
+                >
+                  Expedite Order
+                </Button>
+              )}
             </>
           }
         />
@@ -329,10 +338,16 @@ export const OrderDetails: React.FC = () => {
                 <span className="font-semibold text-white">{order.slaDeadline}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-slate-400">SLA Urgency:</span>
-                <span className="font-mono font-bold text-rose-400 flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> {order.slaMinutesRemaining} mins remaining
-                </span>
+                <span className="text-slate-400">SLA Status:</span>
+                {order.status === 'Dispatched' ? (
+                  <span className="font-mono font-bold text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Fulfilled On-Time (Dispatched)
+                  </span>
+                ) : (
+                  <span className="font-mono font-bold text-rose-400 flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {order.slaMinutesRemaining} mins remaining
+                  </span>
+                )}
               </div>
               <div className="space-y-1.5 pt-1">
                 <div className="flex justify-between items-center">

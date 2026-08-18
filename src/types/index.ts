@@ -145,3 +145,64 @@ export interface CopilotMessage {
   tableData?: { headers: string[]; rows: string[][] };
   confidenceScore?: number;
 }
+
+export type WarRoomStatus = 'detected' | 'analyzing' | 'simulating' | 'simulated' | 'approved' | 'executing' | 'resolved';
+
+export interface WarRoomAction {
+  id: string;
+  actionNumber: number;
+  title: string;
+  type: 'allocation' | 'transfer' | 'picker_reassignment' | 'replenishment' | 'priority_escalation';
+  reason: string;
+  confidence: number;
+  expectedImpact: string;
+  currentState: string;
+  expectedState: string;
+  status: 'pending' | 'approved' | 'modified' | 'rejected';
+  editableParam?: {
+    label: string;
+    key: string;
+    value: number | string;
+    unit?: string;
+    options?: { label: string; value: string | number }[];
+  };
+}
+
+export interface WarRoomSimulationMetrics {
+  fulfillmentRate: { before: number; after: number; delta: string };
+  slaRisk: { before: number; after: number; delta: string };
+  atRiskOrders: { before: number; after: number; delta: string };
+  pickingDelay: { before: number; after: number; delta: string };
+  inventoryConflicts: { before: number; after: number; delta: string };
+}
+
+export interface IncidentTimelineEvent {
+  id: string;
+  time: string;
+  title: string;
+  description: string;
+  status: 'done' | 'active' | 'pending';
+}
+
+export interface WarRoomIncident {
+  id: string;
+  title: string;
+  severity: 'Critical' | 'High' | 'Medium';
+  detectedAt: string;
+  primarySKU: string;
+  availableUnits: number;
+  demandedUnits: number;
+  shortageUnits: number;
+  affectedOrdersCount: number;
+  criticalOrdersCount: number;
+  currentSlaRisk: number;
+  primaryZone: ZoneCode;
+  zoneCongestionPercent: number;
+  zoneActivePickers: number;
+  zonePendingOrders: number;
+  pickingDelayPercent: number;
+  rootCause: string;
+  contributingFactors: string[];
+  status: WarRoomStatus;
+}
+

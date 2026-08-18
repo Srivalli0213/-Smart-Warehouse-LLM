@@ -13,6 +13,7 @@ import { Picking } from './pages/Picking';
 import { Exceptions } from './pages/Exceptions';
 import { Analytics } from './pages/Analytics';
 import { Copilot } from './pages/Copilot';
+import { WarRoom } from './pages/WarRoom';
 import { Settings } from './pages/Settings';
 
 export function App() {
@@ -24,6 +25,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<MainLayout />}>
               <Route index element={<Dashboard />} />
+              <Route path="war-room" element={<WarRoom />} />
               <Route path="orders" element={<Orders />} />
               <Route path="orders/:id" element={<OrderDetails />} />
               <Route path="inventory" element={<Inventory />} />

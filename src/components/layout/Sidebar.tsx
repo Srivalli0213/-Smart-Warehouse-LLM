@@ -12,7 +12,8 @@ import {
   Settings,
   X,
   Sparkles,
-  ChevronRight
+  ChevronRight,
+  Zap
 } from 'lucide-react';
 import { useWarehouse } from '../../context/WarehouseContext';
 import { cn } from '../../utils/cn';
@@ -30,7 +31,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
 }) => {
   const location = useLocation();
-  const { orders, skus, exceptions, openAIRecModal } = useWarehouse();
+  const { orders, skus, exceptions, openAIRecModal, isWarRoomActive } = useWarehouse();
 
   const atRiskCount = orders.filter((o) => o.slaStatus === 'At Risk').length;
   const lowStockCount = skus.filter((s) => s.status !== 'Healthy').length;
@@ -38,6 +39,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const navItems = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard, exact: true },
+    {
+      to: '/war-room',
+      label: 'AI War Room',
+      icon: Zap,
+      badge: isWarRoomActive ? '1 Critical' : 'Resolved ✓',
+      badgeColor: isWarRoomActive ? 'bg-rose-950/90 text-rose-300 border-rose-800 animate-pulse' : 'bg-emerald-950 text-emerald-400 border-emerald-800',
+      isAI: true,
+      glow: isWarRoomActive
+    },
     {
       to: '/orders',
       label: 'Orders',
@@ -183,40 +193,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </NavLink>
             );
           })}
-        </div>
-
-        {/* AI Copilot Promo Box (when not collapsed) */}
-        {!isCollapsed && (
-          <div className="p-3 m-3 rounded-xl bg-gradient-to-b from-blue-950/40 to-indigo-950/40 border border-blue-800/40">
-            <div className="flex items-center gap-2 mb-1.5">
-              <div className="p-1 rounded bg-blue-600/30 text-cyan-300">
-                <Sparkles className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-xs font-semibold text-white">WareMind Engine</span>
-            </div>
-            <p className="text-[11px] text-slate-300 leading-tight">
-              3 active AI decisions pending review in Command Center.
-            </p>
-            <button
-              onClick={openAIRecModal}
-              className="mt-2.5 w-full flex items-center justify-between text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors"
-            >
-              <span>Review Conflicts</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* System Health / Footer info */}
-        <div className="p-3 border-t border-warehouse-border/80 text-xs text-slate-400 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            {!isCollapsed && <span className="text-[11px] text-slate-300 font-medium">Telemetry Online</span>}
-          </div>
-          {!isCollapsed && <span className="text-[10px] text-slate-400">Hub 01</span>}
         </div>
       </aside>
     </>

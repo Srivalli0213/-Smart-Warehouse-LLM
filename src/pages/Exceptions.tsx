@@ -18,7 +18,8 @@ import {
   ArrowRight,
   ShieldCheck,
   User,
-  Plus
+  Plus,
+  Zap
 } from 'lucide-react';
 import { useToast } from '../components/ui/Toast';
 import { useNavigate } from 'react-router-dom';
@@ -211,13 +212,24 @@ export const Exceptions: React.FC = () => {
                     <Clock className="w-3.5 h-3.5" /> Detected: {exc.detectedAt}
                   </span>
 
-                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2">
                     {isResolved ? (
                       <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
                         <CheckCircle2 className="w-4 h-4" /> Resolved
                       </span>
                     ) : (
                       <>
+                        {exc.severity === 'Critical' && (
+                          <Button
+                            variant="ai"
+                            size="sm"
+                            className="text-xs"
+                            icon={<Zap className="w-3.5 h-3.5" />}
+                            onClick={() => navigate('/war-room')}
+                          >
+                            Open in War Room ⚡
+                          </Button>
+                        )}
                         <Button
                           variant="secondary"
                           size="sm"
